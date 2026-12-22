@@ -1,6 +1,6 @@
 /** Builds the static city, one 1 km tile at a time: aerial-draped terrain, facade walls, lidar roofs, kerbed streets. */
 import * as THREE from 'three'
-import { DATA, Ground, loadPacked, rng, type Meta, type Packed } from './data'
+import { dataUrl, Ground, loadPacked, rng, type Meta, type Packed } from './data'
 import { asphalt, concrete, facadeArrays, roofShingle, type PBR } from '../render/textures'
 import { HASH, patch, U } from '../render/shared'
 
@@ -105,7 +105,7 @@ export class City {
     await Promise.all(Array.from({ length: 8 }, worker))
     for (let k = 0; k < this.packs.length; k++) { this.build(this.tiles[k], this.packs[k].p); if (k % 4 === 3) { progress(.7 + .3 * k / this.packs.length); await new Promise(r => setTimeout(r)) } }
   }
-  private async aerial(f: string) { const t = await this.tl.loadAsync(DATA + f); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = this.aniso; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t }
+  private async aerial(f: string) { const t = await this.tl.loadAsync(dataUrl(f)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = this.aniso; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t }
 
   private mesh(t: Tile, g: THREE.BufferGeometry, m: THREE.Material, cast: boolean, recv = true, order = 0) {
     const o = new THREE.Mesh(g, m); o.position.set(this.m.x0 + t.i * 1000, 0, this.m.z0 + t.j * 1000); o.castShadow = cast; o.receiveShadow = recv; o.renderOrder = order; o.matrixAutoUpdate = false; o.updateMatrix(); this.group.add(o); return o

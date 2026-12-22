@@ -1,7 +1,7 @@
 /** Bay water, the wider Bay Area backdrop, and hand-built landmarks OSM and lidar can't give us in detail. */
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { DATA, loadPacked, type Meta } from './data'
+import { dataUrl, loadPacked, type Meta } from './data'
 import type { City } from './city'
 import { waterNormal } from '../render/textures'
 import { HASH, patch, U } from '../render/shared'
@@ -28,7 +28,7 @@ export async function outer(m: Meta) {
   const ins = (k: number) => { const x = pos[k * 3], z = pos[k * 3 + 2]; return Math.min(x - X0, X1 - x, z - Z0, Z1 - z) >330 }
   for (let r = 0; r < n - 1; r++) for (let c = 0; c < n - 1; c++) { const a = r * n + c, b = a + 1, d = a + n, e = d + 1; if (ins(a) && ins(b) && ins(d) && ins(e)) continue; if (Math.max(h[a], h[b], h[d], h[e]) < -80) continue; idx.push(a, d, b, b, d, e) }
   const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.BufferAttribute(pos, 3)); q.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); q.setIndex(idx); q.computeVertexNormals()
-  const t = await new THREE.TextureLoader().loadAsync(DATA + 'outer.webp'); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const mat = new THREE.MeshStandardMaterial({ map: t, roughness: 1 })
+  const t = await new THREE.TextureLoader().loadAsync(dataUrl('outer.webp')); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const mat = new THREE.MeshStandardMaterial({ map: t, roughness: 1 })
   patch(mat, 'outer', { ...U }, { head: 'varying vec3 vW;', at: { begin_vertex: 'vW=position;' } }, { head: `varying vec3 vW; uniform float uNight,uGlow; ${HASH}`, at: { emissivemap_fragment: 'float urb=smoothstep(.1,.2,dot(diffuseColor.rgb,vec3(.33)))*(1.-smoothstep(60.,240.,vW.y)); vec2 lc=floor(vW.xz/38.); float s=step(.8,h21(lc)); vec2 lf=fract(vW.xz/38.)-.5; totalEmissiveRadiance+=vec3(1.,.66,.36)*urb*s*smoothstep(.3,.05,length(lf))*uGlow*1.1*smoothstep(.15,.6,uNight);' } }); g.add(new THREE.Mesh(q, mat))
   // San Francisco / Oakland towers, from OSM heights
   const sk = p.f32('sky'), cnt = sk.length / 6, tm = new THREE.MeshStandardMaterial({ color: 0xaeb4b6, roughness: .5, metalness: .1 }); patch(tm, 'tower', { ...U }, { head: 'varying vec3 vP; varying vec3 vS;', at: { begin_vertex: 'vS=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz)); vP=position*vS+instanceMatrix[3].x;' } }, { head: `varying vec3 vP; varying vec3 vS; uniform float uNight,uGlow; ${HASH}`, at: { color_fragment: 'float fl=fract(vP.y/4.); diffuseColor.rgb*=mix(.5,1.,step(.5,fl));', emissivemap_fragment: 'vec2 q=floor(vec2((vP.x+vP.z)/5.,vP.y/4.)); totalEmissiveRadiance+=vec3(1.,.8,.55)*step(.62,h21(q))*step(.45,fract(vP.y/4.))*uGlow*.8*smoothstep(.1,.5,uNight);' } })

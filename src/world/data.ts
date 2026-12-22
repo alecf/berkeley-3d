@@ -10,17 +10,20 @@ export interface GraphData {
   walks: [number, number, number[]][]
 }
 
-export const DATA = `${import.meta.env.BASE_URL}data/`
+declare const __DATA_HASH__: Record<string, string>
+const HASH = __DATA_HASH__
+/** URL of a city data file, with its content hash so a browser never pairs new code with an old cached file */
+export const dataUrl = (f: string) => `${import.meta.env.BASE_URL}data/${f}${HASH[f] ? `?v=${HASH[f]}` : ''}`
 
 async function ok(url: string) {
   const r = await fetch(url)
   if (!r.ok) throw new Error(`Could not load ${url} (${r.status})`)
   return r
 }
-export const loadJSON = async <T>(f: string) => (await ok(DATA + f)).json() as Promise<T>
+export const loadJSON = async <T>(f: string) => (await ok(dataUrl(f))).json() as Promise<T>
 
 export async function loadPacked(file: string): Promise<Packed> {
-  const buf = await (await ok(DATA + file)).arrayBuffer()
+  const buf = await (await ok(dataUrl(file))).arrayBuffer()
   const n = new Uint32Array(buf, 0, 1)[0]
   const meta = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n)))
   const view = <T>(C: { new (b: ArrayBuffer, o: number, n: number): T }) => (k: string): T => {

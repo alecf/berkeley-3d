@@ -2,7 +2,7 @@
 import * as THREE from 'three'
 import { AerialPerspectiveEffect, getECIToECEFRotationMatrix, getMoonDirectionECEF, getSunDirectionECEF, PrecomputedTexturesGenerator, SkyMaterial, StarsGeometry, StarsMaterial, SunDirectionalLight } from '@takram/three-atmosphere'
 import { Ellipsoid, Geodetic, radians } from '@takram/three-geospatial'
-import { DATA, type Meta } from '../world/data'
+import { dataUrl, type Meta } from '../world/data'
 import { U } from './shared'
 
 export class Sky {
@@ -27,7 +27,7 @@ export class Sky {
   async init() {
     const tx = await new PrecomputedTexturesGenerator(this.r).update()
     Object.assign(this.mat, tx); Object.assign(this.envMat, tx); Object.assign(this.aerial, tx); this.sun.transmittanceTexture = tx.transmittanceTexture
-    const sm = new StarsMaterial({ intensity: 3, pointSize: 1.4 }); Object.assign(sm, tx); sm.worldToECEFMatrix.copy(this.ecef); this.stars = new THREE.Points(new StarsGeometry(await (await fetch(DATA + 'stars.bin')).arrayBuffer()), sm); this.stars.frustumCulled = false; this.stars.renderOrder = -11; this.scene.add(this.stars)
+    const sm = new StarsMaterial({ intensity: 3, pointSize: 1.4 }); Object.assign(sm, tx); sm.worldToECEFMatrix.copy(this.ecef); this.stars = new THREE.Points(new StarsGeometry(await (await fetch(dataUrl('stars.bin'))).arrayBuffer()), sm); this.stars.frustumCulled = false; this.stars.renderOrder = -11; this.scene.add(this.stars)
   }
   altitude(date: Date) { return Math.asin(THREE.MathUtils.clamp(getSunDirectionECEF(date, new THREE.Vector3()).transformDirection(this.toLocal).y, -1, 1)) * 57.2958 }
 
