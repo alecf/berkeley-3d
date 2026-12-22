@@ -1,6 +1,8 @@
 <!doctype html>
 <html lang="en">
 <head>
+  <!-- browsers only share location with secure pages -->
+  <script>if (location.protocol === 'http:' && location.hostname === 'berkeley-3d.alecf.com') location.replace('https:' + location.href.slice(5))</script>
 <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Berkeley in miniature</title>
 <meta name="description" content="A living 3D model of Berkeley, California, built from OpenStreetMap, USGS lidar and aerial photography." />
