@@ -9,7 +9,7 @@ import { Trees } from './world/trees'
 import { Landmarks, outer, project, water } from './world/scenery'
 import { Life } from './sim/life'
 import { Sky } from './render/sky'
-import { MarineLayer } from './render/fog'
+import { Grade, MarineLayer } from './render/fog'
 import { U } from './render/shared'
 import { Dial } from './ui/dial'
 
@@ -17,7 +17,7 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 type Place = { name: string; at: [number, number]; dist: number; from: number; pitch: number; up?: number }
 /** from: compass bearing the camera looks toward */
 const PLACES: Place[] = [
-  { name: 'The whole city', at: [-122.2705, 37.8705], dist: 5200, from: 62, pitch: 27 },
+  { name: 'The whole city', at: [-122.2690, 37.8705], dist: 2900, from: 258, pitch: 15 },
   { name: 'Campanile', at: [-122.25783, 37.87206], dist: 330, from: 262, pitch: 15, up: 42 },
   { name: 'Memorial Stadium', at: [-122.2508, 37.8710], dist: 620, from: 285, pitch: 26 },
   { name: 'Downtown', at: [-122.2682, 37.8702], dist: 520, from: 40, pitch: 27, up: 15 },
@@ -50,11 +50,12 @@ async function main() {
   const fog = new MarineLayer(camera); composer.addPass(new EffectPass(camera, sky.aerial, fog))
   const tone = new ToneMappingEffect({ mode: ToneMappingMode.AGX }), bloom = new BloomEffect({ luminanceThreshold: .11, luminanceSmoothing: .06, intensity: .75, mipmapBlur: true, radius: .72 })
   const tilt = new EffectPass(camera, new TiltShiftEffect({ focusArea: .3, feather: .32, kernelSize: 3 })); tilt.enabled = false
-  composer.addPass(tilt); composer.addPass(new EffectPass(camera, bloom, tone, new SMAAEffect(), new VignetteEffect({ darkness: .34, offset: .3 })))
+  composer.addPass(tilt); composer.addPass(new EffectPass(camera, bloom, tone, new Grade(), new SMAAEffect(), new VignetteEffect({ darkness: .34, offset: .3 })))
 
   // ---- time
   let day = '10-04', minutes = 16 * 60 + 50, speed = 0; const year = 2026
-  const dateAt = (min: number) => { const [m, d] = day.split('-').map(Number), guess = new Date(Date.UTC(year, m - 1, d, 8, min)), off = 8 - ((+new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', hourCycle: 'h23' }).format(new Date(Date.UTC(year, m - 1, d, 20))) + 24 - 12) % 24); return new Date(+guess - off * 36e5) }
+  /** Berkeley wall-clock minutes -> instant, honouring daylight saving on that day */
+  const dateAt = (min: number) => { const [m, d] = day.split('-').map(Number), hourAt20Z = +new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', hourCycle: 'h23' }).format(new Date(Date.UTC(year, m - 1, d, 20))); return new Date(Date.UTC(year, m - 1, d, 20 - hourAt20Z, 0) + min * 6e4) }
   const dial = new Dial($<HTMLCanvasElement>('profile'), city), newDay = () => dial.setDay(Array.from({ length: 146 }, (_, i) => sky.altitude(dateAt(i * 10)))); newDay()
 
   // ---- cameras

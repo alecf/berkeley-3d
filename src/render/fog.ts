@@ -21,3 +21,7 @@ export class MarineLayer extends Effect {
   set(k: string, f: (v: any) => any) { const u = this.uniforms.get(k)!; const r = f(u.value); if (r !== undefined) u.value = r }
   override update() { this.set('iP', v => void v.copy(this.cam.projectionMatrixInverse)); this.set('iV', v => void v.copy(this.cam.matrixWorld)); this.set('cam', v => void v.setFromMatrixPosition(this.cam.matrixWorld)) }
 }
+/** Final display grade. Clamped, unlike chaining stock contrast + saturation effects, which can go negative and NaN at night. */
+export class Grade extends Effect {
+  constructor() { super('Grade', `void mainImage(const in vec4 c,const in vec2 uv,out vec4 o){ vec3 x=clamp(c.rgb,0.,1.); x=mix(x,x*x*(3.-2.*x),.32); float l=dot(x,vec3(.2126,.7152,.0722)); x=max(vec3(0.),l+(x-l)*1.2); x*=mix(vec3(.96,.99,1.05),vec3(1.03,1.,.95),smoothstep(0.,.6,l)); o=vec4(min(x,1.),c.a); }`, { blendFunction: BlendFunction.NORMAL }) }
+}

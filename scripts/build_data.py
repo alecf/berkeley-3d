@@ -19,7 +19,7 @@ from geo import *
 W, H = X1 - X0, N1 - N0
 NX, NY = W // TILE, H // TILE
 GS = 8            # terrain grid spacing
-Q = 32            # int16 fixed point: 1/32 m
+Q = 24            # int16 fixed point: 1/24 m, so +-1365 m leaves room for footprints that cross a tile edge
 WATER_BED = -2.0
 G = {}            # globals shared with forked workers
 
@@ -305,7 +305,7 @@ def build_tile(ij):
                 l = G["wlines"][k].intersection(eb)
                 if not l.is_empty: ls.append((l, w))
             asp = unary_union([l.buffer(w["w"]/2, quad_segs=3) for l, w in ls]) if ls else Polygon()
-            sw = unary_union([l.buffer(w["w"]/2 + 2.6, quad_segs=3) for l, w in ls if w["hw"] in WALK]) if ls else Polygon()
+            sw = unary_union([l.buffer(w["w"]/2 + (4.2 if w["hw"] in ("primary", "secondary") else 2.7), quad_segs=3) for l, w in ls if w["hw"] in WALK]) if ls else Polygon()
             asp = asp.buffer(1.2).buffer(-1.2) if ls else asp                 # fillet junction corners
             sw = sw.difference(asp).intersection(cb).simplify(.08) if ls else sw; aspc = asp.intersection(cb).simplify(.06) if ls else asp
             if not aspc.is_empty: road.append(lift(tris(aspc.segmentize(6)), .13))
@@ -508,10 +508,13 @@ def grade(a):
 def image(ij):
     i, j = ij; a = grade(np.asarray(Image.open(CACHE / "naip" / f"{i}_{j}.png"))); im = Image.fromarray(a)
     im.save(OUT / f"a_{i}_{j}.webp", quality=80, method=4); im.resize((512, 512), Image.LANCZOS).save(OUT / f"b_{i}_{j}.webp", quality=80)
+def grade_far(a):
+    a = a.astype(np.float32)/255; l = a @ np.array([.3, .59, .11], np.float32); a = l[..., None] + (a-l[..., None])*.85
+    return (np.clip((a-.05)/.95*np.array([.86, .93, .9]), 0, 1)*255).astype(np.uint8)
 def write_outer():
     d = np.load(CACHE / "outer.npz"); dem, ext = d["dem"], d["ext"]; s = 4; k = dem.shape[0]//s
     e = dem.reshape(k, s, k, s).mean((1, 3)); e = np.where(e < 1.0, -12, e)
-    im = grade(np.asarray(Image.open(CACHE / "outer.png"))); Image.fromarray(im).save(OUT / "outer.webp", quality=82)
+    im = grade_far(np.asarray(Image.open(CACHE / "outer.png"))); Image.fromarray(im).save(OUT / "outer.webp", quality=82)
     sky = []
     for b in load("skyline"):
         for q in polys(b):

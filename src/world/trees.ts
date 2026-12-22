@@ -89,7 +89,7 @@ export class Trees {
       const P = new Float32Array(n * 3), Sz = new Float32Array(n * 4), C = new Float32Array(n * 3), ox = m.x0 + i * 1000, oz = m.z0 + j * 1000; let top = 0
       for (let k = 0; k < n; k++) {
         const x = tp[k * 3] / m.q, y = tp[k * 3 + 1] / m.q, z = tp[k * 3 + 2] / m.q, h = ts[k * 3] / 4, rd = ts[k * 3 + 1] / 20, kd = ts[k * 3 + 2], rr = ((k * 2654435761) >>> 0) / 4294967296, rad = rd * (kd === 1 ? .72 : kd === 2 ? .8 : 1.08) * (.9 + rr * .25)
-        P.set([x, y, z], k * 3); Sz.set([h, rad, kd, rr], k * 4); tint.setRGB(tc[k * 3] / 255, tc[k * 3 + 1] / 255, tc[k * 3 + 2] / 255, THREE.SRGBColorSpace); C.set([Math.min(tint.r, tint.g * 1.02), tint.g, Math.min(tint.b, tint.g * .72)], k * 3); top = Math.max(top, y + h)
+        P.set([x, y, z], k * 3); Sz.set([h, rad, kd, rr], k * 4); tint.setRGB(tc[k * 3] / 255, tc[k * 3 + 1] / 255, tc[k * 3 + 2] / 255, THREE.SRGBColorSpace); C.set([Math.min(tint.r, tint.g * .84), tint.g, Math.min(tint.b, tint.g * .6)], k * 3); top = Math.max(top, y + h)
         const id = this.P.length / 9; this.P.push(ox + x, y, oz + z, h, rad, kd, C[k * 3], C[k * 3 + 1], C[k * 3 + 2]); const key = this.key(ox + x, oz + z); (this.grid.get(key) ?? this.grid.set(key, []).get(key)!).push(id)
       }
       const g = new THREE.InstancedBufferGeometry(); g.index = base.index; g.setAttribute('position', base.attributes.position); g.setAttribute('normal', base.attributes.normal); g.setAttribute('uv', base.attributes.uv)
