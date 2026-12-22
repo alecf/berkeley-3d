@@ -10,7 +10,7 @@
 <body>
 <header><h1>How mini Berkeley works</h1>
 <p><span>Mini Berkeley is a 3D model of the city that runs in a web page. A script turned public maps and aerial surveys into 3D shapes. Your browser redraws them up to 60 times a second, which is what makes the city move.</span></p>
-<p class="top"><a href="./">Open the city</a><a href="https://github.com/alecf/berkeley-3d">Code on GitHub</a></p></header>
+<p class="top"><a href="./">Open the city</a><a href="https://github.com/alecf/berkeley-3d">Code on GitHub</a><a href="#sources">Data sources</a></p></header>
 <main>
 <section style="padding-top:0"><h2>How one picture is drawn</h2><p><span>Choose a step to see the same view at that stage.</span></p><div class="build">
 <figure><img id="pic" src="/src/how/stage5.webp" width="1280" height="800" alt="The finished view of the Campanile and campus, with the Bay behind" /></figure>
@@ -48,6 +48,17 @@
 <div><dt>PBR</dt><dd>Short for physically based rendering. Materials reflect light by the same rules at noon and at dusk, so they look right at both.</dd></div>
 <div><dt>Lidar</dt><dd>Distance measured with laser pulses, here from aircraft. The building heights and tree positions come from it.</dd></div>
 <div><dt>Frame rate</dt><dd>How many pictures are drawn each second. At 60, each one has to be ready in under 17 thousandths of a second.</dd></div>
+</dl></section>
+<section id="sources" style="padding-top:0"><h2>Data sources</h2><dl>
+<div><dt>Streets, buildings, addresses and places</dt><dd><a href="https://download.geofabrik.de/north-america/us/california/norcal.html">OpenStreetMap, Northern California extract</a> from Geofabrik. Also supplies signals, rail, paths, bike routes and shops.</dd></div>
+<div><dt>Building heights, trees and moored boats</dt><dd><a href="https://s3-us-west-2.amazonaws.com/usgs-lidar-public/CA_AlamedaCo_3_2021/ept.json">USGS lidar, Alameda County 2021</a> (raw index file). The <a href="https://registry.opendata.aws/usgs-lidar/">USGS lidar page on AWS</a> explains the format.</dd></div>
+<div><dt>Berkeley’s hills</dt><dd><a href="https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer">USGS 3DEP elevation</a></dd></div>
+<div><dt>Ground and roof colors</dt><dd><a href="https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer">USDA NAIP aerial photos</a> served by USGS.</dd></div>
+<div><dt>Hills around the Bay</dt><dd><a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles on AWS</a></dd></div>
+<div><dt>Ground colors around the Bay</dt><dd><a href="https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer">USGS Imagery basemap</a></dd></div>
+<div><dt>Which place names show first</dt><dd><a href="https://www.wikidata.org/wiki/Wikidata:Data_access">Wikidata</a> shows how widely known each place is.</dd></div>
+<div><dt>Stars</dt><dd><a href="http://tdc-www.harvard.edu/catalogs/bsc5.html">Yale Bright Star Catalog</a> as packaged by <a href="https://github.com/takram-design-engineering/three-geospatial/tree/main/packages/atmosphere">three-atmosphere</a>.</dd></div>
+<div><dt>Car colors</dt><dd><a href="https://www.iseecars.com/most-popular-car-colors-study">iSeeCars color study</a> using its 2022 shares of US cars on the road.</dd></div>
 </dl></section>
 <section style="padding-top:0"><h2>Try changing it</h2><div class="two">
 <div><h3>Files to start with</h3><ul><li><code>src/render/textures.ts</code> paints the surfaces</li><li><code>src/sim/life.ts</code> runs traffic, trains and people</li><li><code>src/world/city.ts</code> builds the buildings and streets</li><li><code>scripts/build_data.py</code> turns the surveys into tiles</li></ul></div>
