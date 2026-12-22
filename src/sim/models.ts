@@ -53,13 +53,35 @@ export function sailboat(up: boolean) {
   if (up) { const tri = (p: number[]) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([...p, ...p.slice(0, 3), ...p.slice(6, 9), ...p.slice(3, 6)], 3)); g.computeVertexNormals(); return g }; a.push(part(tri([.01, .24, .06, .07, .24, -.36, .01, 1.2, .07]), 0xfaf8f0, 0, .8), part(tri([0, .14, .5, .06, .18, .1, 0, 1.05, .1]), 0xfaf8f0, 0, .8)) }
   return merge(a) // unit length along z
 }
-export const person = () => merge([part(new THREE.CapsuleGeometry(.17, .42, 2, 6).translate(0, 1.13, 0), 0xffffff, 0, .9), part(new THREE.SphereGeometry(.12, 6, 5).translate(0, 1.62, 0), 0xb98a6a, 0, .8), part(box(.13, .8, .15, -.09, .4, 0), 0x2b3340, 4, .9), part(box(.13, .8, .15, .09, .4, 0), 0x2b3340, 5, .9)])
+/** People. White takes the shirt colour. emi 4/5: left/right leg (trousers), 6: skin, 7: hair or helmet, 8: bike frame. */
+const rod = (a: number[], b: number[], r: number, sides = 4) => { const p = new THREE.Vector3(...a), q = new THREE.Vector3(...b), d = q.clone().sub(p); return new THREE.CylinderGeometry(r, r, d.length(), sides, 1, true).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())).translate((p.x + q.x) / 2, (p.y + q.y) / 2, (p.z + q.z) / 2) }
+export const person = () => merge([part(new THREE.CapsuleGeometry(.17, .42, 2, 7).scale(1.12, 1, .8).translate(0, 1.13, 0), 0xffffff, 0, .9), part(new THREE.SphereGeometry(.115, 7, 6).translate(0, 1.62, .01), 0xffffff, 6, .8), part(new THREE.SphereGeometry(.128, 7, 4, 0, 6.29, 0, 1.75).translate(0, 1.645, -.015), 0xffffff, 7, .9),
+  part(rod([-.22, 1.36, 0], [-.25, .84, .03], .045), 0xffffff, 0, .9), part(rod([.22, 1.36, 0], [.25, .84, .03], .045), 0xffffff, 0, .9), part(box(.13, .82, .15, -.09, .41, 0), 0xffffff, 4, .9), part(box(.13, .82, .15, .09, .41, 0), 0xffffff, 5, .9)])
+export const personFar = () => merge([part(box(.42, .62, .26, 0, 1.13, 0), 0xffffff, 0, .9), part(box(.21, .26, .21, 0, 1.62, 0), 0xffffff, 6, .8), part(box(.3, .82, .17, 0, .41, 0), 0xffffff, 4, .9)])
+export function cyclist() {
+  const f = .53, r = .34, a: THREE.BufferGeometry[] = []
+  for (const z of [-f, f]) a.push(part(new THREE.TorusGeometry(r, .022, 4, 16).rotateY(Math.PI / 2).translate(0, r + .02, z), 0x17191b, 0, .8), part(rod([0, r + .02 - r, z], [0, r + .02 + r, z], .006, 3), 0x9da3a6), part(rod([0, r + .02, z - r], [0, r + .02, z + r], .006, 3), 0x9da3a6))
+  const bb = [0, .32, -.06], seat = [0, .86, -.24], head = [0, .84, .36]; for (const [p, q] of [[bb, seat], [bb, [0, .74, .4]], [[0, .8, -.22], head], [bb, [0, .36, -f]], [[0, .8, -.22], [0, .36, -f]], [head, [0, .36, f]]]) a.push(part(rod(p, q, .02), 0xffffff, 8, .35))
+  a.push(part(box(.13, .05, .26, 0, .91, -.25), 0x1b1b1d), part(rod([-.24, .98, .36], [.24, .98, .36], .016), 0x222426), part(rod([0, .84, .36], [0, .98, .36], .016), 0x222426), part(box(.05, .05, .04, 0, .9, .42), 0xfff6e0, 1), part(box(.05, .06, .03, 0, .8, -.34), 0xc01818, 2))
+  a.push(part(new THREE.CapsuleGeometry(.155, .38, 2, 7).scale(1.12, 1, .85).rotateX(.5).translate(0, 1.22, -.08), 0xffffff, 0, .9), part(new THREE.SphereGeometry(.11, 7, 6).translate(0, 1.62, .15), 0xffffff, 6, .8), part(new THREE.SphereGeometry(.14, 7, 4, 0, 6.29, 0, 1.6).scale(.9, .85, 1.15).translate(0, 1.65, .13), 0xffffff, 7, .4))
+  for (const x of [-1, 1]) { a.push(part(rod([x * .19, 1.42, .06], [x * .22, 1.0, .35], .042), 0xffffff, 0, .9)); const e = x < 0 ? 4 : 5; a.push(part(rod([x * .09, .95, -.2], [x * .1, .72, .16], .068, 5), 0xffffff, e, .9), part(rod([x * .1, .74, .16], [x * .1, .34, -.02], .052, 5), 0xffffff, e, .9), part(box(.09, .07, .24, x * .1, .3, .02), 0x202326, e, .8)) }
+  return merge(a)
+}
+export const cyclistFar = () => { const a = [part(box(.4, .58, .3, 0, 1.2, -.06), 0xffffff, 0, .9), part(box(.21, .27, .24, 0, 1.63, .14), 0xffffff, 7, .8), part(box(.28, .6, .3, 0, .66, 0), 0xffffff, 4, .9), part(box(.04, .06, .8, 0, .78, .05), 0xffffff, 8, .5)]; for (const z of [-.53, .53]) a.push(part(new THREE.CylinderGeometry(.35, .35, .035, 8).rotateZ(Math.PI / 2).translate(0, .36, z), 0x3a3d40, 0, .8)); return merge(a) }
 export const lampPost = () => merge([part(new THREE.CylinderGeometry(.06, .1, 7.6, 5).translate(0, 3.8, 0), 0x59615f), part(box(.07, .07, 2, 0, 7.55, .95), 0x59615f), part(box(.24, .1, .6, 0, 7.5, 1.9), 0x7b817f), part(box(.2, .03, .5, 0, 7.43, 1.9), 0xffe2b0, 1)])
 export const signalPole = () => merge([part(new THREE.CylinderGeometry(.08, .11, 5.6, 5).translate(0, 2.8, 0), 0x4e5553), part(box(4.4, .09, .09, -2.2, 5.5, 0), 0x4e5553), part(box(.36, 1, .24, -4.1, 5.35, 0), 0x1b1d1c), part(box(.36, 1, .24, 0, 3.3, .2), 0x1b1d1c)])
 
-export function modelMat(key: string, walk = false) {
+/** legs: swing them for walkers, turn the pedals for cyclists. Also picks skin, hair, trousers and frame colours per person. */
+const FIGURE = (legs: 'walk' | 'pedal') => `vE=emi; float leg=emi.x>4.5?1.:-1., ph=uTime*${legs === 'walk' ? '7.' : '8.'}+aSeed*40.;
+  #define pick(k) fract(aSeed*k)
+  if(emi.x>3.5&&emi.x<5.5){ float t=pick(17.3); if(emi.y>.85) vColor.rgb=t<.35?vec3(.03,.045,.09):t<.6?vec3(.02):t<.75?vec3(.16,.13,.09):t<.9?vec3(.1,.11,.12):vec3(.33,.3,.24); ${legs === 'walk' ? 'transformed.z+=sin(ph)*leg*(.8-position.y)*.42;' : 'float low=1.-smoothstep(.28,.95,position.y); transformed.y+=sin(ph+leg*1.571)*low*.13; transformed.z+=cos(ph+leg*1.571)*low*.13;'} }
+  else if(emi.x>5.5&&emi.x<6.5) vColor.rgb=mix(vec3(.62,.39,.27),vec3(.1,.05,.03),pow(pick(29.7),1.3));
+  else if(emi.x>6.5&&emi.x<7.5){ float t=pick(41.9); vColor.rgb=${legs === 'walk' ? 't<.55?vec3(.012,.009,.008):t<.8?vec3(.07,.035,.018):t<.93?vec3(.3,.19,.08):vec3(.42)' : 't<.4?vec3(.7):t<.7?vec3(.02):t<.85?vec3(.5,.03,.03):vec3(.04,.16,.42)'}; }
+  else if(emi.x>7.5){ float t=pick(53.1); vColor.rgb=t<.4?vec3(.02):t<.6?vec3(.5):t<.75?vec3(.04,.13,.3):t<.88?vec3(.4,.03,.03):vec3(.05,.22,.16); }
+  ${legs === 'walk' ? 'transformed.y+=abs(cos(ph))*.03;' : ''}`
+export function modelMat(key: string, legs?: 'walk' | 'pedal') {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: .05 })
-  return patch(m, 'model' + key, { ...U }, { head: `attribute vec2 emi; varying vec2 vE; uniform float uTime;`, at: { begin_vertex: `vE=emi; ${walk ? 'float ph=uTime*7.+instanceMatrix[3].x*3.+instanceMatrix[3].z; if(emi.x>3.5&&emi.x<5.5){ float s=emi.x>4.5?1.:-1.; transformed.z+=sin(ph)*s*(.8-position.y)*.42; } transformed.y+=abs(cos(ph))*.03;' : ''}` } }, {
+  return patch(m, 'model' + (legs ?? key), { ...U }, { head: `attribute vec2 emi; varying vec2 vE; uniform float uTime; ${legs ? 'attribute float aSeed;' : ''}`, at: { begin_vertex: legs ? FIGURE(legs) : 'vE=emi;' } }, {
     head: 'varying vec2 vE; uniform float uNight,uGlow;', at: { roughnessmap_fragment: 'roughnessFactor=max(vE.y,.2);', emissivemap_fragment: 'float on=smoothstep(.12,.5,uNight); if(vE.x>.5&&vE.x<1.5) totalEmissiveRadiance+=vec3(1.,.88,.68)*3.2*on*uGlow; else if(vE.x>1.5&&vE.x<2.5) totalEmissiveRadiance+=vec3(1.,.04,.02)*1.7*on*uGlow; else if(vE.x>2.5&&vE.x<3.5) totalEmissiveRadiance+=vec3(1.,.85,.6)*.45*on*uGlow;' },
   }) as THREE.MeshStandardMaterial
 }

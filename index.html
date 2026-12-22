@@ -12,6 +12,7 @@
 <canvas id="scene" tabindex="0" aria-label="3D view of Berkeley. Drag to move, right-drag to turn, scroll to zoom."></canvas>
 <div id="loading"><h1>Berkeley</h1><p id="loadmsg">Laying out the streets</p><progress id="bar" max="1" value="0"></progress></div>
 <div id="ui" hidden>
+  <div id="names" aria-hidden="true"></div>
   <header><h1>Berkeley</h1><p id="where"></p></header>
   <form id="find" role="search">
     <input id="q" type="text" role="combobox" aria-expanded="false" aria-controls="hits" aria-autocomplete="list" aria-label="Jump to an address" placeholder="Jump to an address" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go" />
@@ -21,6 +22,7 @@
   </form>
   <nav id="places" aria-label="Places"></nav>
   <div id="modes" role="group" aria-label="Ways to look around"></div>
+  <div id="layers" role="group" aria-label="Names on the map"></div>
   <div id="pin" hidden><svg viewBox="0 0 30 42" width="30" height="42" aria-hidden="true"><path d="M15 41C15 41 2 24 2 14.5a13 13 0 0 1 26 0C28 24 15 41 15 41z" fill="#f39a2d" stroke="#24180a" stroke-width="1.5"/><circle cx="15" cy="14.5" r="5" fill="#24180a"/></svg><span id="pinlabel"></span></div>
   <div id="card" role="status" hidden></div>
   <p id="help" hidden></p>

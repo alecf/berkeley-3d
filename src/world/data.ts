@@ -1,12 +1,13 @@
 export interface Meta { x0: number; z0: number; tile: number; nx: number; ny: number; gs: number; q: number; lat: number; lon: number; r: number; k: number }
 export interface Packed { meta: any; i16: (k: string) => Int16Array; u16: (k: string) => Uint16Array; u8: (k: string) => Uint8Array; f32: (k: string) => Float32Array }
-/** edge: [nodeA, nodeB, class, oneway, width, nameIdx, flat xyz polyline] */
-export type RawEdge = [number, number, number, number, number, number, number[]]
+/** edge: [nodeA, nodeB, class, oneway, width, nameIdx, flat xyz polyline, bike level 0-2, shops and venues along it] */
+export type RawEdge = [number, number, number, number, number, number, number[], number, number]
 export interface GraphData {
   nodes: [number, number, number][]; edges: RawEdge[]; names: string[]
   rail: { kind: 'rail' | 'subway'; bridge: boolean; len: number; p: number[] }[]
   places: [string, number, number, string][]; boats: [number, number, number, number][]; piers: [number[], number, number][]
-  walks: number[][]
+  /** paths off the street grid: [1 if bikes use it, 1 in the busy core, flat xz] */
+  walks: [number, number, number[]][]
 }
 
 export const DATA = `${import.meta.env.BASE_URL}data/`

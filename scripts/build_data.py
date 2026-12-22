@@ -8,6 +8,7 @@ import json, math, sys, zlib, multiprocessing as mp
 import numpy as np, shapely
 from shapely import affinity
 from shapely.geometry import Polygon, MultiPolygon, LineString, Point, box
+from shapely import line_merge
 from shapely.ops import unary_union, polygonize
 from shapely.strtree import STRtree
 from scipy import ndimage as ndi
@@ -73,6 +74,12 @@ def deck_heights(p):
     y = ndi.gaussian_filter1d(ndi.median_filter(y, 5, mode="nearest"), 1.5, mode="nearest")
     return np.maximum(y, g) + .15
 
+def bike_level(t):
+    """2 = signed bike route, bike boulevard, lane or track; 1 = shared-lane markings; 0 = ordinary street."""
+    c = [v for k, v in t.items() if k in ("cycleway", "cycleway:both", "cycleway:left", "cycleway:right")]
+    if t.get("bicycle_road") == "yes" or t.get("lcn") == "yes" or t.get("bicycle") == "designated" or any(v in ("lane", "track") for v in c): return 2
+    return 1 if "shared_lane" in c else 0
+
 def prepare():
     dem = np.load(CACHE / "dem.npy")
     rng = ndi.maximum_filter(dem, 5) - ndi.minimum_filter(dem, 5)
@@ -103,13 +110,14 @@ def prepare():
         elif t.get("oneway") == "yes" and hw in ("primary", "secondary", "tertiary"): w = max(8, (lanes or 2) * 3.3 + 2)
         elif hw == "service" and t.get("service") in ("driveway", "parking_aisle"): w = 3.4
         ways.append(dict(id=e["id"], hw=hw, w=w, lanes=lanes, one=t.get("oneway") == "yes" or hw == "motorway", name=t.get("name", ""), bridge=t.get("bridge", "no") != "no",
-                         drv=t.get("service") in ("driveway", "parking_aisle"), pts=line(e["geometry"]), nodes=e["nodes"]))
+                         drv=t.get("service") in ("driveway", "parking_aisle"), pts=line(e["geometry"]), nodes=e["nodes"], bike=bike_level(t)))
     G["ways"] = ways
-    paths = []
+    paths, G["routes"] = [], {0: [], 1: []}
     for e in load("roads"):
         t = e["tags"]
         if t["highway"] in ("footway", "path", "cycleway", "steps") and t.get("footway") not in ("sidewalk", "crossing") and t.get("tunnel") != "yes" and t.get("indoor") != "yes" and t.get("bridge", "no") == "no" and len(e["geometry"]) > 1:
             paths.append((line(e["geometry"]), 3 if t["highway"] == "cycleway" else 2.2))
+            G["routes"][int(t["highway"] == "cycleway" or (t["highway"] != "steps" and t.get("bicycle") == "designated"))].append(LineString(paths[-1][0]))
     G["paths"] = paths
     # rail
     rail = []
@@ -443,7 +451,7 @@ def write_graph():
         if n not in ids:
             ids[n] = len(nodes); x, y = G["pos"][n]; nodes.append([round(x, 1), round(-y, 1), 1 if n in G["sig"] else 0])
         return ids[n]
-    names, E = {}, []
+    names, E, L = {}, [], []
     for e in G["edges"]:
         w = e["way"]; hw = w["hw"].replace("unclassified", "residential").replace("living_street", "residential").replace("track", "service")
         if hw.endswith("_link") and hw != "motorway_link": hw = hw[:-5]
@@ -452,7 +460,19 @@ def write_graph():
         if not ((c[:, 0] > X0) & (c[:, 0] < X1) & (c[:, 1] > N0) & (c[:, 1] < N1)).all(): continue
         p = resample(c, 5 if w["bridge"] else 12) if len(c) < 3 or w["bridge"] else np.array(e["line"].segmentize(12).coords); y = deck_heights(p) if w["bridge"] else ground(p[:, 0], p[:, 1]) + .13
         fl = [v for a, b in zip(p, y) for v in (round(a[0], 1), round(float(b), 1), round(-a[1], 1))]
-        E.append([nid(e["a"]), nid(e["b"]), CLS[hw], int(w["one"]), round(w["w"], 1), names.setdefault(w["name"], len(names)), fl])
+        E.append([nid(e["a"]), nid(e["b"]), CLS[hw], int(w["one"]), round(w["w"], 1), names.setdefault(w["name"], len(names)), fl, w["bike"], 0]); L.append(e["line"])
+    # foot traffic: every shop, cafe, theatre... counts toward the street it fronts
+    t4 = [i for i, e in enumerate(E) if 2 <= e[2] <= 5]; tree = STRtree([L[i] for i in t4]); quiet = {"public_bookcase", "parking", "fuel", "car_wash", "dentist", "clinic", "doctors", "veterinary", "school", "kindergarten"}
+    for p in load("points") + load("buildings"):
+        t = p["tags"]
+        if not ("shop" in t or "amenity" in t) or t.get("amenity") in quiet or t.get("shop") in ("car_repair", "car", "tyres"): continue
+        if p["type"] == "node": q = Point(to_local(p["lon"], p["lat"]))
+        else:
+            q = polys(p)
+            if not q: continue
+            q = q[0].centroid
+        k = tree.nearest(q)
+        if tree.geometries[k].distance(q) < 60: E[t4[k]][8] += 1
     # rail: chain ways into long runs
     runs = []
     for kind in ("rail", "subway"):
@@ -493,10 +513,11 @@ def write_graph():
     for e in load("areas"):
         if e["tags"].get("man_made") == "pier" and e["type"] == "way": 
             g = line(e["geometry"]); piers.append([[round(v, 1) for a in g for v in (a[0], -a[1])], int(g[0] == g[-1] and len(g) > 3), float(e["tags"].get("width", 2.4)) if e["tags"].get("width", "2").replace(".", "").isdigit() else 2.4])
-    core = unary_union([G["campus"].buffer(20), box(-300, -900, 1300, 700)]); walks = []
-    for pts, _ in G["paths"]:
-        l = LineString(pts)
-        if l.length > 30 and core.contains(l): walks.append([round(v, 1) for a in l.segmentize(15).coords for v in (a[0], -a[1])])
+    core = unary_union([G["campus"].buffer(20), box(-300, -900, 1300, 700)]); walks = []; ext = box(X0+5, N0+5, X1-5, N1-5)
+    for kind, ls in G["routes"].items():        # kind 0: on foot, 1: bikes too. Third value: busy core
+        m = line_merge(unary_union(ls)) if kind else None
+        for l in (list(getattr(m, "geoms", [m])) if kind else ls):
+            if l.length > 30 and ext.contains(l): walks.append([kind, int(core.contains(l)), [round(v, 1) for a in l.segmentize(15).coords for v in (a[0], -a[1])]])
     json.dump(dict(nodes=nodes, edges=E, names=list(names), rail=runs, places=P, boats=boats, piers=piers, walks=walks), (OUT / "graph.json").open("w"), separators=(",", ":"), ensure_ascii=False)
     print(f"graph nodes {len(nodes)} edges {len(E)} signals {len(G['sig'])} rail {[(r['kind'], r['len'], r['bridge']) for r in runs][:14]} boats {len(boats)} piers {len(piers)} places {len(P)}", flush=True)
 

@@ -13,6 +13,8 @@ import { Grade, MarineLayer } from './render/fog'
 import { U } from './render/shared'
 import { Dial } from './ui/dial'
 import { setupFind } from './ui/find'
+import { PlaceNames } from './ui/labels'
+import { StreetNames } from './world/streetnames'
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 type Place = { name: string; at: [number, number]; dist: number; from: number; pitch: number; up?: number }
@@ -30,7 +32,7 @@ const PLACES: Place[] = [
   { name: 'Claremont Hotel', at: [-122.2420, 37.8594], dist: 430, from: 70, pitch: 17, up: 15 },
 ]
 const MODES = [['explore', 'Explore'], ['walk', 'Walk'], ['ride', 'Ride along'], ['tour', 'Tour'], ['mini', 'Miniature lens']] as const
-const HELP: Record<string, string> = { explore: 'Drag to move, right-drag to turn, scroll to zoom', walk: 'W A S D to walk, drag to look, Shift to run', ride: 'Click for another car, drag to look', tour: 'Drag anywhere to stop' }
+const HELP: Record<string, string> = { explore: 'Drag to move, right-drag to turn, scroll to zoom', walk: 'W A S D to walk, drag to look, Shift to run', ride: 'Click for another car or bike, drag to look', tour: 'Drag anywhere to stop' }
 
 async function main() {
   const renderer = new THREE.WebGLRenderer({ canvas: $('scene') as unknown as HTMLCanvasElement, antialias: false, powerPreference: 'high-performance', stencil: false })
@@ -43,7 +45,8 @@ async function main() {
   msg('Planting trees', .84); const trees = new Trees(renderer, city); await trees.build(); scene.add(trees.group)
   msg('Filling the Bay', .9); const sea = water(aniso); scene.add(sea, await outer(meta))
   const marks = new Landmarks(meta, city); scene.add(marks.group)
-  msg('Starting traffic', .95); const life = new Life(graph, city); life.build(2600); scene.add(life.group); await skyReady
+  msg('Starting traffic', .95); const life = new Life(graph, city); life.build(1700, 700); scene.add(life.group)
+  const streets = await StreetNames.create(life, city); scene.add(streets.mesh); const names = new PlaceNames($('names'), city); names.load().catch(e => console.warn('Place names did not load', e)); await skyReady
 
   // ---- post
   const composer = new EffectComposer(renderer, { frameBufferType: THREE.HalfFloatType, multisampling: 0 }); composer.addPass(new RenderPass(scene, camera))
@@ -54,7 +57,9 @@ async function main() {
   composer.addPass(tilt); composer.addPass(new EffectPass(camera, bloom, tone, new Grade(), new SMAAEffect(), new VignetteEffect({ darkness: .34, offset: .3 })))
 
   // ---- time
-  let day = '10-04', minutes = 15 * 60 + 40, speed = 0; const year = 2026
+  const now = () => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: 'numeric', minute: 'numeric', second: 'numeric' }).formatToParts(new Date()).map(x => [x.type, x.value])); return { day: `${p.month}-${p.day}`, year: +p.year, minutes: +p.hour * 60 + +p.minute + +p.second / 60 } }
+  /** live: follow the real clock in Berkeley until someone moves the sun */
+  let { day, minutes } = now(), speed = 0, live = true; const { year } = now()
   /** Berkeley wall-clock minutes -> instant, honouring daylight saving on that day */
   const dateAt = (min: number) => { const [m, d] = day.split('-').map(Number), hourAt20Z = +new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', hourCycle: 'h23' }).format(new Date(Date.UTC(year, m - 1, d, 20))); return new Date(Date.UTC(year, m - 1, d, 20 - hourAt20Z, 0) + min * 6e4) }
   const dial = new Dial($<HTMLCanvasElement>('profile'), city), newDay = () => dial.setDay(Array.from({ length: 146 }, (_, i) => sky.altitude(dateAt(i * 10)))); newDay()
@@ -83,15 +88,18 @@ async function main() {
     if (m === 'explore' && (mode === 'walk' || mode === 'ride')) { const d = camera.getWorldDirection(new THREE.Vector3()); d.y = 0; d.normalize(); const p = camera.position.clone(); ctl.target.copy(p).addScaledVector(d, 60); ctl.target.y = city.ground.at(ctl.target.x, ctl.target.z); fly = { c0: p, t0: ctl.target.clone(), c1: p.clone().addScaledVector(d, -160).add(new THREE.Vector3(0, 130, 0)), t1: ctl.target.clone(), k: 0, T: 1.6 } }
     mode = m; ctl.enabled = m === 'explore'; camera.fov = m === 'walk' ? 62 : m === 'ride' ? 55 : 42; camera.updateProjectionMatrix(); $('card').hidden = true; modesUI()
   }
-  const nearestCar = () => { let b = 1e12, k = 0; const p = mode === 'ride' ? life.cars[(Math.random() * life.cars.length) | 0] : ctl.target; life.cars.forEach((c, i) => { const d = (c.x - p.x) ** 2 + (c.z - p.z) ** 2; if (d < b && c.v > 3) { b = d; k = i } }); return k }
+  const nearestCar = () => { let b = 1e12, k = 0; const p = mode === 'ride' ? life.cars[(Math.random() * life.cars.length) | 0] : ctl.target; life.cars.forEach((c, i) => { const d = (c.x - p.x) ** 2 + (c.z - p.z) ** 2; if (d < b && c.on && c.v > 3) { b = d; k = i } }); return k }
 
   // ---- ui
   const nav = $('places'), marksNav = () => nav.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-current', String(i === cur)))
   PLACES.forEach((p, i) => { const b = document.createElement('button'); b.textContent = p.name; b.onclick = () => { if (mode !== 'explore') { mode = 'explore'; setMode('explore') } pinned = false; $('pin').hidden = true; flyTo(i) }; nav.append(b) })
   const modesUI = () => { [...$('modes').children].forEach((b, i) => b.setAttribute('aria-pressed', String(MODES[i][0] === 'mini' ? tilt.enabled : MODES[i][0] === mode))); $('help').hidden = false; $('help').textContent = HELP[mode] }
   MODES.forEach(([k, n]) => { const b = document.createElement('button'); b.textContent = n; b.onclick = () => setMode(k); $('modes').append(b) }); modesUI()
-  const tEl = $<HTMLInputElement>('time'), play = $('play'), playUI = () => (play.textContent = speed ? 'Pause' : 'Play the day'); tEl.value = String(minutes); tEl.oninput = () => { minutes = +tEl.value; speed = 0; playUI() }; play.onclick = () => { speed = speed ? 0 : 24; playUI() }; playUI()
+  const tEl = $<HTMLInputElement>('time'), play = $('play'), playUI = () => (play.textContent = speed ? 'Pause' : 'Play the day'); tEl.value = String(minutes); tEl.oninput = () => { live = false; minutes = +tEl.value; speed = 0; playUI() }; play.onclick = () => { live = false; speed = speed ? 0 : 24; playUI() }; playUI()
+  $<HTMLSelectElement>('season').prepend(new Option('Today', day, true, true))
   $<HTMLSelectElement>('season').onchange = e => { day = (e.target as HTMLSelectElement).value; newDay() }; let fogAmt = 0; $<HTMLInputElement>('fog').oninput = e => { fogAmt = +(e.target as HTMLInputElement).value }
+  const layer = (name: string, set: (on: boolean) => void) => { const b = document.createElement('button'); b.textContent = name; b.setAttribute('aria-pressed', 'true'); b.onclick = () => { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', String(on)); set(on) }; $('layers').append(b) }
+  layer('Street names', on => { streets.mesh.visible = on }); layer('Place names', on => names.toggle(on))
   addEventListener('keydown', e => { if ((e.target as HTMLElement).tagName !== 'INPUT') keys.add(e.code) }); addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => keys.clear())
   addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight) })
   const cv = renderer.domElement; let down: { x: number; y: number; moved: boolean } | null = null
@@ -115,15 +123,15 @@ async function main() {
     if (fly) { fly.k = Math.min(1, fly.k + dt / fly.T); const e = ease(fly.k), D = fly.c0.distanceTo(fly.c1); camera.position.lerpVectors(fly.c0, fly.c1, e); camera.position.y += Math.sin(Math.PI * e) * Math.min(900, D * .16); ctl.target.lerpVectors(fly.t0, fly.t1, e); camera.lookAt(ctl.target); if (fly.k >= 1) fly = null; return }
     if (mode === 'explore') { const s = camera.position.distanceTo(ctl.target) * dt * .7, f = dir.subVectors(ctl.target, camera.position).setY(0).normalize(), mv = new THREE.Vector3(); if (keys.has('KeyW') || keys.has('ArrowUp')) mv.add(f); if (keys.has('KeyS') || keys.has('ArrowDown')) mv.sub(f); const rt = new THREE.Vector3(-f.z, 0, f.x); if (keys.has('KeyD') || keys.has('ArrowRight')) mv.add(rt); if (keys.has('KeyA') || keys.has('ArrowLeft')) mv.sub(rt); if (mv.lengthSq()) { mv.setLength(s); camera.position.add(mv); ctl.target.add(mv) } const g = city.ground.at(ctl.target.x, ctl.target.z); ctl.update(); const cg = Math.max(0, city.ground.at(camera.position.x, camera.position.z)) + 2.5; if (camera.position.y < cg) camera.position.y = cg; if (ctl.target.y < g) ctl.target.y += (g - ctl.target.y) * .1 }
     else if (mode === 'tour') { tourT += dt; const p = pose(PLACES[cur], (tourT) * 3.2); camera.position.copy(p.c); camera.lookAt(p.t); ctl.target.copy(p.t); if (tourT > 11) { tourT = 0; flyTo((cur + 1) % PLACES.length) } }
-    else if (mode === 'walk') { const sp = (keys.has('ShiftLeft') ? 9 : 3.2) * dt, fx = -Math.sin(look.yaw), fz = -Math.cos(look.yaw); let x = 0, z = 0; const K = (...c: string[]) => c.some(k => keys.has(k)); if (K('KeyW', 'ArrowUp')) { x += fx; z += fz } if (K('KeyS', 'ArrowDown')) { x -= fx; z -= fz } if (K('KeyD', 'ArrowRight')) { x -= fz; z += fx } if (K('KeyA', 'ArrowLeft')) { x += fz; z -= fx } const p = camera.position, l = Math.hypot(x, z); if (l) { const nx = p.x + x / l * sp, nz = p.z + z / l * sp; if (city.ground.inside(nx, nz) && !city.buildingAt(nx, p.y - 1, nz)) { p.x = nx; p.z = nz } } p.y += (Math.max(.6, city.ground.at(p.x, p.z)) + 2 - p.y) * Math.min(1, dt * 12); camera.rotation.set(look.pitch, look.yaw, 0, 'YXZ'); ctl.target.copy(p) }
-    else if (mode === 'ride') { const c = life.cars[ride], a = c.h + Math.PI + look.yaw, D = c.kind === 3 ? 19 : 10.5, want = F.set(c.x + Math.sin(a) * D * Math.cos(look.pitch), c.y + 2 + Math.sin(look.pitch) * D * 1.4, c.z + Math.cos(a) * D * Math.cos(look.pitch)); if (camera.position.distanceTo(want) > 80) camera.position.copy(want); else camera.position.lerp(want, 1 - Math.exp(-dt * 3.4)); camera.position.y = Math.max(camera.position.y, city.ground.at(camera.position.x, camera.position.z) + 1.2); camera.lookAt(c.x + Math.sin(c.h) * 6, c.y + 1.8, c.z + Math.cos(c.h) * 6); ctl.target.set(c.x, c.y, c.z) }
+    else if (mode === 'walk') { const sp = (keys.has('ShiftLeft') || keys.has('ShiftRight') ? 18 : 7) * dt, fx = -Math.sin(look.yaw), fz = -Math.cos(look.yaw); let x = 0, z = 0; const K = (...c: string[]) => c.some(k => keys.has(k)); if (K('KeyW', 'ArrowUp')) { x += fx; z += fz } if (K('KeyS', 'ArrowDown')) { x -= fx; z -= fz } if (K('KeyD', 'ArrowRight')) { x -= fz; z += fx } if (K('KeyA', 'ArrowLeft')) { x += fz; z -= fx } const p = camera.position, l = Math.hypot(x, z); if (l) { const nx = p.x + x / l * sp, nz = p.z + z / l * sp; if (city.ground.inside(nx, nz) && !city.buildingAt(nx, p.y - 1, nz)) { p.x = nx; p.z = nz } } p.y += (Math.max(.6, city.ground.at(p.x, p.z)) + 2 - p.y) * Math.min(1, dt * 12); camera.rotation.set(look.pitch, look.yaw, 0, 'YXZ'); ctl.target.copy(p) }
+    else if (mode === 'ride') { const c = life.cars[ride], a = c.h + Math.PI + look.yaw, D = c.kind === 3 ? 19 : c.kind === 4 ? 6 : 10.5, want = F.set(c.x + Math.sin(a) * D * Math.cos(look.pitch), c.y + 2 + Math.sin(look.pitch) * D * 1.4, c.z + Math.cos(a) * D * Math.cos(look.pitch)); if (camera.position.distanceTo(want) > 80) camera.position.copy(want); else camera.position.lerp(want, 1 - Math.exp(-dt * 3.4)); camera.position.y = Math.max(camera.position.y, city.ground.at(camera.position.x, camera.position.z) + 1.2); camera.lookAt(c.x + Math.sin(c.h) * 6, c.y + 1.8, c.z + Math.cos(c.h) * 6); ctl.target.set(c.x, c.y, c.z) }
   }
   function tick(dt: number) {
-    U.uTime.value += dt; minutes = (minutes + speed * dt) % 1440; moveCamera(dt)
+    U.uTime.value += dt; if (live) { if (frame % 30 === 0) { minutes = now().minutes; tEl.value = String(minutes) } } else minutes = (minutes + speed * dt) % 1440; moveCamera(dt)
     const p = camera.position, agl = p.y - Math.max(0, city.ground.at(p.x, p.z)); camera.near = THREE.MathUtils.clamp(agl * .06, .35, 60); camera.updateProjectionMatrix(); camera.updateMatrixWorld()
     camera.getWorldDirection(dir); const reach = Math.min(mode === 'walk' || mode === 'ride' ? 130 : p.distanceTo(ctl.target), 5200); F.copy(p).addScaledVector(dir, reach * .8); F.y = city.ground.at(F.x, F.z)
     sky.update(dateAt(minutes), F, Math.min(3600, reach * .95 + 70)); renderer.toneMappingExposure = sky.exposure
-    life.update(dt, p, agl); trees.update(p, agl); marks.update(minutes / 60); if (frame % 20 === 0) city.stream(agl > 900 ? F.x : p.x + dir.x * 250, agl > 900 ? F.z : p.z + dir.z * 250, agl)
+    life.ridden = mode === 'ride' ? ride : -1; life.update(dt, p, agl, minutes / 60, dir); streets.update(camera); names.update(dt, camera, agl, mode === 'walk' || mode === 'ride'); trees.update(p, agl); marks.update(minutes / 60); if (frame % 20 === 0) city.stream(agl > 900 ? F.x : p.x + dir.x * 250, agl > 900 ? F.z : p.z + dir.z * 250, agl)
     const env = Math.max(.02, sky.dir.y); fog.set('amount', () => fogAmt); fog.set('time', () => U.uTime.value); fog.set('top', () => 90 + fogAmt * 170); fog.set('sunDir', v => void v.copy(sky.dir)); const sc = sky.sun.color; fog.set('sunCol', v => void v.copy(sc).multiplyScalar(sky.sun.intensity * .045 * Math.min(1, env * 5))); fog.set('skyCol', v => void v.setRGB(.03, .036, .046).multiplyScalar(THREE.MathUtils.lerp(.12, 1.25, THREE.MathUtils.smoothstep(sky.dir.y, -.1, .45))))
     if (agl < 600 || frame % 3 === 0) renderer.shadowMap.needsUpdate = true
     renderer.info.reset(); composer.render(dt); frame++
@@ -134,9 +142,9 @@ async function main() {
   }
   renderer.setAnimationLoop(t => { clock.update(t); if (!paused) tick(Math.min(clock.getDelta(), .1)) })
   $('ui').hidden = false; msg('Ready', 1); setTimeout(() => $('loading').classList.add('done'), 300)
-  Object.assign(window, { __city: { THREE, renderer, scene, camera, ctl, city, life, trees, sky, fog, ao, bloom, composer, PLACES, U, setMode, inspect,
+  Object.assign(window, { __city: { THREE, renderer, scene, camera, ctl, city, life, trees, sky, fog, streets, names, ao, bloom, composer, PLACES, U, setMode, inspect,
     /** deterministic framing for screenshots */
-    shot(o: { place?: number; view?: { at: [number, number]; dist: number; from: number; pitch: number; up?: number }; time?: number; day?: string; fog?: number; mini?: boolean; mode?: string }) { if (o.day) { day = o.day; newDay() } if (o.time !== undefined) { minutes = o.time * 60; tEl.value = String(minutes); speed = 0 } fogAmt = o.fog ?? 0; $<HTMLInputElement>('fog').value = String(fogAmt); tilt.enabled = !!o.mini; mode = 'explore'; setMode('explore'); fly = null; if (o.place !== undefined) flyTo(o.place, true); if (o.view) { const { t, c } = pose({ name: '', ...o.view }); camera.position.copy(c); ctl.target.copy(t) } ctl.update(); if (o.mode) setMode(o.mode) },
-    stats: () => ({ tris: renderer.info.render.triangles, calls: renderer.info.render.calls, trees: trees.count, cars: life.cars.length }), step(n: number, dt = .05) { paused = true; for (let i = 0; i < n; i++) tick(dt); paused = false } } })
+    shot(o: { place?: number; view?: { at: [number, number]; dist: number; from: number; pitch: number; up?: number }; time?: number; day?: string; fog?: number; mini?: boolean; mode?: string }) { if (o.day) { day = o.day; newDay() } if (o.time !== undefined) { live = false; minutes = o.time * 60; tEl.value = String(minutes); speed = 0 } fogAmt = o.fog ?? 0; $<HTMLInputElement>('fog').value = String(fogAmt); tilt.enabled = !!o.mini; mode = 'explore'; setMode('explore'); fly = null; if (o.place !== undefined) flyTo(o.place, true); if (o.view) { const { t, c } = pose({ name: '', ...o.view }); camera.position.copy(c); ctl.target.copy(t) } ctl.update(); if (o.mode) setMode(o.mode) },
+    stats: () => ({ tris: renderer.info.render.triangles, calls: renderer.info.render.calls, trees: trees.count, ...life.population, labels: names.visible.length }), step(n: number, dt = .05) { paused = true; for (let i = 0; i < n; i++) tick(dt); paused = false } } })
 }
 main().catch(e => { console.error(e); $('loadmsg').textContent = `${e.message}. Reload the page to try again.` })
