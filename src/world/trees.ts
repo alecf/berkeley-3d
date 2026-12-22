@@ -77,7 +77,7 @@ export class Trees {
       begin_vertex: this.impostorVertex(false) + 'transformed=wpos; vCol=iC; vQ=position.xy; vRt=mat3(viewMatrix)*rt; vUp=mat3(viewMatrix)*vec3(0.,1.,0.); vTo=mat3(viewMatrix)*toC;',
       project_vertex: 'mvPosition=viewMatrix*vec4(transformed,1.); gl_Position=projectionMatrix*mvPosition;', worldpos_vertex: '#if defined(USE_SHADOWMAP) || defined(USE_ENVMAP)\nworldPosition=vec4(transformed,1.);\n#endif',
     } }, { head: 'uniform sampler2D tAtlas; varying vec2 vU; varying vec3 vCol; varying vec2 vQ; varying vec3 vRt,vUp,vTo;', at: {
-      map_fragment: 'vec4 tx=texture2D(tAtlas,vU); if(tx.a<.38) discard; vec3 tc=tx.rgb/max(tx.a,.4); float tl=dot(tc,vec3(.33)); diffuseColor.rgb=mix(tc*vec3(.85,.9,.7),vCol*(.35+3.4*tl),.62);',
+      map_fragment: 'vec4 tx=texture2D(tAtlas,vU); if(tx.a<.38) discard; vec3 tc=tx.rgb/max(tx.a,.4); float tl=dot(tc,vec3(.33)); diffuseColor.rgb=mix(tc*vec3(.85,.9,.7),vCol*(.45+4.2*tl),.62);',
       normal_fragment_begin: 'normal=normalize(vRt*vQ.x*.95+vUp*(.45+vQ.y*.75)+vTo*.55); nonPerturbedNormal=normal;',
     } })
     const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide })

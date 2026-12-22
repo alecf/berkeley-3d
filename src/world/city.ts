@@ -12,6 +12,8 @@ const PAINT = [
   ['#e8dfca', '#dcd3bf', '#e4dccd', '#cfc4ae'], ['#dcd7ca', '#c3c8c4', '#b59a7c', '#e6e1d4'], ['#e2d8c4', '#cdbfa6', '#c4cbc6', '#d9b99a', '#b8a48c', '#e8e4da'],
 ].map(a => a.map(srgb))
 const GROUND_LAYER = [9, 9, 8, 8, 10, 5, 6, 7]
+/** landmarks whose real finish is well known: [name, wall colour, facade class] */
+const NAMED: [RegExp, string, number][] = [[/Claremont Resort/, '#f4f2ec', 7], [/Doe Memorial|Wheeler Hall|California Hall|Durant Hall|Hearst Memorial Mining/, '#e6decd', 5], [/Haas Pavilion/, '#c9d2d4', 3], [/South Hall/, '#9c4f3c', 2], [/Evans Hall/, '#c9c4b4', 3], [/Hearst Memorial Gym/, '#dccdb4', 5]]
 const BAY = [3.4, 3.4, 3.6, 3.6, 5, 3.6, 3, 3.8], FLOOR = [3, 3, 3.7, 3.6, 4.5, 4, 3, 3]
 
 export interface Pick { name: string; height: number; x: number; y: number; z: number }
@@ -58,7 +60,7 @@ export class City {
             vec3 tint=diffuseColor.rgb; vec3 wall=fA.rgb*tint*1.12; diffuseColor.rgb=mix(wall,fA.rgb,smoothstep(.0,.5,glassM));
             float lum=dot(fA.rgb,vec3(.33)); float neutral=1.-smoothstep(.0,.12,abs(fA.r-fA.b)); diffuseColor.rgb=mix(diffuseColor.rgb,fA.rgb,(1.-smoothstep(.015,.06,lum))*neutral);
             diffuseColor.rgb*=.82+.3*vn(vW.xz*.21+vW.y*.17); diffuseColor.rgb*=mix(.62,1.,smoothstep(-.3,.45,vF.y)); }`,
-        roughnessmap_fragment: 'roughnessFactor=mix(fN.b,.08,glassM);',
+        roughnessmap_fragment: 'roughnessFactor=mix(fN.b,.16,glassM);',
         metalnessmap_fragment: 'metalnessFactor=glassM*.35;',
         normal_fragment_maps: `{ vec3 q0=dFdx(-vViewPosition),q1=dFdy(-vViewPosition); vec2 s0=dFdx(vF),s1=dFdy(vF); vec3 N=normal; vec3 q1p=cross(q1,N),q0p=cross(N,q0);
             vec3 T=q1p*s0.x+q0p*s1.x, Bt=q1p*s0.y+q0p*s1.y; float d=max(dot(T,T),dot(Bt,Bt)); float s=d==0.?0.:inversesqrt(d); vec2 n2=fN.rg*2.-1.; normal=normalize(T*n2.x*s+Bt*n2.y*s+N*sqrt(max(.05,1.-dot(n2,n2)))); }`,
@@ -86,7 +88,7 @@ export class City {
           else if(vK>.5){ vec3 n0=normalize(cross(dFdx(vW),dFdy(vW))); vec2 h=normalize(n0.xz+1e-4); vec2 suv=vec2(dot(vW.xz,vec2(-h.y,h.x)),vW.y*2.1)/3.; diffuseColor.rgb=air*(.55+.62*texture2D(tDet,suv).r); }
           else { diffuseColor.rgb=air*(.78+.5*texture2D(tGrit,vW.xz*.22).g/.12*.12*2.); }
           diffuseColor.rgb=clamp(diffuseColor.rgb,.015,.82);` : `
-          vec3 air=texture2D(tAir,vec2(vT.x,1.-vT.y)).rgb; float dist=length(vViewPosition); float near=1.-smoothstep(60.,520.,dist);
+          vec3 air=texture2D(tAir,vec2(vT.x,1.-vT.y)).rgb; { float al=dot(air,vec3(.3,.59,.11)); float blue=smoothstep(.0,.05,air.b-air.r)*(1.-smoothstep(.12,.3,al)); air=mix(air,al*vec3(1.12,1.,.84)+.035,blue*.85); } float dist=length(vViewPosition); float near=1.-smoothstep(60.,520.,dist);
           float green=smoothstep(-.01,.03,air.g-max(air.r*.98,air.b)); float n=vn(vW.xz*2.3)*.5+vn(vW.xz*9.)*.3+vn(vW.xz*.4)*.2;
           vec3 veg=mix(vec3(.055,.085,.022),vec3(.17,.19,.07),n); vec3 soil=air*(.72+.55*n); vec3 det=mix(soil,mix(air,veg,.55)*(.7+.6*n),green);
           diffuseColor.rgb=mix(air,det,near*.85);`,
@@ -135,6 +137,7 @@ export class City {
     const prism = p.i16('prism'), rn = p.u16('ringN'), rx = p.i16('ringXZ'), np = prism.length / 5; let quads = 0; for (let i = 0; i < rn.length; i += 2) quads += rn[i]
     const color = new Float32Array(np * 3), inf = new Float32Array(np * 4)
     for (let k = 0; k < np; k++) { const cls = prism[k * 5 + 3], R = rng(prism[k * 5 + 4] * 7919 + 13), pal = PAINT[cls], c = pal[(R() * pal.length) | 0], j = .88 + R() * .2; color.set([c.r * j, c.g * j, c.b * j], k * 3); inf.set([cls, GROUND_LAYER[cls], (R() * 4) | 0, ((R() * 4) | 0) + R() * .98], k * 4) }
+    for (const [k, name] of Object.entries(p.meta.names as Record<string, string>)) { const o = NAMED.find(([r]) => r.test(name)); if (!o) continue; const c = srgb(o[1]); for (let i = +k; i < np && prism[i * 5 + 4] === prism[+k * 5 + 4] && prism[i * 5 + 2] === prism[+k * 5 + 2]; i++) { color.set([c.r, c.g, c.b], i * 3); inf.set([o[2], GROUND_LAYER[o[2]]], i * 4) } }
     t.info = { prism, names: p.meta.names }
     const pos = new Float32Array(quads * 12), nor = new Float32Array(quads * 12), col = new Float32Array(quads * 12), fuv = new Float32Array(quads * 8), info = new Float32Array(quads * 16), idx = new Uint32Array(quads * 6)
     for (let r = 0, o = 0, v = 0; r < rn.length; r += 2) {
@@ -178,7 +181,8 @@ export class City {
       for (let r = 0, o = 0; r < rn.length; o += rn[r] * 2, r += 2) {
         const n = rn[r], k = rn[r + 1]; let c = false
         for (let a = 0, b = n - 1; a < n; b = a++) { const ax = rx[o + a * 2], az = rx[o + a * 2 + 1], bx = rx[o + b * 2], bz = rx[o + b * 2 + 1]; if (az > lz !== bz > lz && lx < ((bx - ax) * (lz - az)) / (bz - az) + ax) c = !c }
-        if (c && y < pr[k * 5 + 1] / Q + 6) { const h = (pr[k * 5 + 1] - pr[k * 5 + 2]) / Q, nm = p.meta.names[k]; if (!best || nm || h > best.height) best = { name: nm ?? best?.name ?? '', height: Math.max(h, best?.height ?? 0), x, y: pr[k * 5 + 1] / Q, z } }
+        if (c && y < pr[k * 5 + 1] / Q + 6) { let y1 = pr[k * 5 + 1]; for (const st of [-1, 1]) for (let i = k + st; i >= 0 && i * 5 < pr.length && pr[i * 5 + 4] === pr[k * 5 + 4] && pr[i * 5 + 2] === pr[k * 5 + 2]; i += st) y1 = Math.max(y1, pr[i * 5 + 1])   // tiers of one building
+          const h = (y1 - pr[k * 5 + 2]) / Q, nm = p.meta.names[k]; if (!best || nm || h > best.height) best = { name: nm ?? best?.name ?? '', height: Math.max(h, best?.height ?? 0), x, y: pr[k * 5 + 1] / Q, z } }
       }
     }
     return best

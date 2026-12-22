@@ -254,7 +254,7 @@ def build_tile(ij):
         if len(z) < 5: z = np.full(6, gy + float(t.get("building:levels", "2").split(";")[0].split("-")[0] or 2)*3.1 if t.get("building:levels", "2")[:1].isdigit() else gy+6); edge = z
         p15, p50, p92 = np.percentile(z, [15, 50, 92]); h = p50 - gy
         if h < 2.2: p15 = p50 = p92 = gy + 3.2; h = 3.2; edge = z*0 + p50
-        cls = classify(q, t, area, h); base = gmin - .6; nm = t.get("name")
+        cls = classify(q, t, area, h); base = gmin - .6; nm = t.get("name"); first = npr
         spread = p92 - p15; small = area < 480 and h < 15
         if small and spread > .75 and area > 28:
             eave = float(np.clip(np.percentile(edge, 40) if len(edge) else p15, gy+2.2, p92-.7)); w = 2*area/(q.length/2+1e-3)
@@ -289,7 +289,7 @@ def build_tile(ij):
                     for g1 in getattr(pp, "geoms", [pp]):
                         if g1.geom_type == "Polygon" and g1.area > 40: rec(g1, mm, y, depth+1)
             rec(q, m if sl else None, base, 0)
-        if nm: names[npr-1] = nm
+        if nm and npr > first: names[first] = nm      # base volume carries the name; upper tiers follow it
     cat = lambda l, d: np.concatenate(l) if l else np.zeros(0, d)
     arr["ringXZ"] = cat([r.ravel() for r in rings], np.int16); arr["ringN"] = np.array(ringn, np.uint16).reshape(-1, 2)
     arr["prism"] = np.array(pinfo, np.int16).reshape(-1, 5); arr["roof"] = cat(roofs, np.int16); arr["roofKind"] = cat(rkind, np.uint8); arr["roofPrism"] = cat(rpr, np.uint16); meta["names"] = names

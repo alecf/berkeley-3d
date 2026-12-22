@@ -125,7 +125,6 @@ export const asphalt = (an: number) => pbr((a, h, r) => {
   const R = rng(61); a.fillStyle = '#57585a'; a.fillRect(0, 0, S, S); for (let i = 0; i < 40; i++) blob(a, R() * S, R() * S, 40 + R() * 90, R() > .5 ? 'rgba(30,30,32,.22)' : 'rgba(140,138,132,.16)', 'rgba(80,80,80,0)')
   noise(a, 46, 62); noise(h, 120, 63); noise(h, 40, 64, 2)
   for (const c of [a, h, r]) { const Q = rng(65); c.lineWidth = 2; for (let i = 0; i < 9; i++) { c.strokeStyle = c === a ? 'rgba(22,22,24,.75)' : c === h ? grey(90) : grey(150); c.beginPath(); let x = Q() * S, y = Q() * S; c.moveTo(x, y); for (let k = 0; k < 9; k++) c.lineTo((x += (Q() - .5) * 70), (y += (Q() - .4) * 60)); c.stroke() } }
-  a.fillStyle = 'rgba(36,36,38,.4)'; a.fillRect(300, 90, 120, 64)
 }, .006, an)
 export const concrete = (an: number) => pbr((a, h) => {
   const R = rng(71); a.fillStyle = '#aaa79f'; a.fillRect(0, 0, S, S); for (let i = 0; i < 60; i++) blob(a, R() * S, R() * S, 30 + R() * 70, R() > .5 ? 'rgba(90,84,74,.12)' : 'rgba(225,222,212,.14)', 'rgba(150,150,150,0)')

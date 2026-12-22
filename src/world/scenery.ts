@@ -15,6 +15,7 @@ export function water(aniso: number) {
     color_fragment: 'float sw=vn(vW.xz*.0011+7.)*.6+vn(vW.xz*.0047)*.4; diffuseColor.rgb=mix(vec3(.022,.07,.075),vec3(.075,.12,.1),sw);',
     normal_fragment_maps: `{ float d=length(vViewPosition); float t=uTime; vec2 p=vW.xz; vec3 a=texture2D(tN,p/61.+vec2(t*.012,t*.007)).xyz*2.-1.; vec3 b=texture2D(tN,p.yx/23.+vec2(-t*.021,t*.016)).xyz*2.-1.; vec3 c=texture2D(tN,p/410.+vec2(t*.003,-t*.004)).xyz*2.-1.;
       vec2 s=(a.xy*.5+b.xy*.4)/(1.+d*.0011)+c.xy*.35/(1.+d*.00022); normal=normalize((viewMatrix*vec4(normalize(vec3(s.x*.32,1.,s.y*.32)),0.)).xyz); }`,
+    lights_fragment_end: 'reflectedLight.directSpecular=reflectedLight.directSpecular/(1.+dot(reflectedLight.directSpecular,vec3(.33))*9.);',
     roughnessmap_fragment: 'roughnessFactor=mix(.1,.34,smoothstep(300.,9000.,length(vViewPosition)));',
   } })
   const g = new THREE.CircleGeometry(68000, 96).rotateX(-Math.PI / 2), o = new THREE.Mesh(g, m); o.position.y = .3; o.receiveShadow = true; return o

@@ -18,15 +18,18 @@ function shell(pts: [number, number][], width: number, taperFrom: number, taper:
   const p = g.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > taperFrom) p.setX(i, p.getX(i) * (1 - taper * (p.getY(i) - taperFrom))); g.computeVertexNormals(); return g
 }
 function wheels(half: number, f: number, b: number, r = .33) { const o: THREE.BufferGeometry[] = []; for (const z of [f, b]) for (const x of [-half, half]) { o.push(part(new THREE.CylinderGeometry(r, r, .24, 10).rotateZ(Math.PI / 2).translate(x, r, z), 0x15161a, 0, .9)); o.push(part(new THREE.CylinderGeometry(r * .55, r * .55, .26, 8).rotateZ(Math.PI / 2).translate(x, r, z), 0x9aa0a6, 0, .3)) } return o }
-/** +z is forward */
+/** +z is forward. Painted shell + inset glass so pillars and roof stay body-coloured. */
 function car(kind: 0 | 1 | 2) {
-  const L = [4.6, 4.5, 5.4][kind], h = L / 2, W = 1.84
-  const body: [number, number][] = [[-h, .35], [h, .35], [h, .68], [h - .25, .82], [h - 1.25, .95], [-h + .2, 1.0], [-h, .85]]
-  const cab: [number, number][] = kind === 0 ? [[-h + .55, .98], [h - 1.25, .93], [h - 2.1, 1.42], [-h + 1.35, 1.45]] : kind === 1 ? [[-h + .12, .98], [h - 1.15, .93], [h - 1.9, 1.62], [-h + .45, 1.64]] : [[-h + 1.9, .98], [h - 1.35, .93], [h - 2.05, 1.72], [-h + 2.0, 1.74]]
-  const roof: [number, number][] = cab.slice(2).reverse() as any; const t = roof[0][1]
-  const a = [part(shell(body, W, .9, .06), 0xffffff, 0, .28), part(shell(cab, W - .1, .95, .32), 0x141a20, 0, .06), part(box(W * .76, .06, Math.abs(roof[1][0] - roof[0][0]) + .1, 0, t + .05, (roof[0][0] + roof[1][0]) / 2), 0xffffff, 0, .28), ...wheels(W / 2 - .1, h - .85, -h + .85)]
-  if (kind === 2) a.push(part(box(W - .3, .05, 1.7, 0, 1.0, -h + 1), 0x2a2c2e))
-  for (const x of [-.62, .62]) { a.push(part(box(.42, .16, .06, x, .68, h + .05), 0xfff6e0, 1)); a.push(part(box(.4, .14, .06, x, .78, -h - .05), 0x8a1010, 2)) }
+  const L = [4.6, 4.5, 5.3][kind], h = L / 2, W = 1.82, hi = [0, .1, .16][kind], f = h - .82, r = -h + .85
+  const arch = (z: number): [number, number][] => [0, 1, 2, 3, 4].map(k => { const a = Math.PI * (1 - k / 4); return [z + Math.cos(a) * -.4 * -1, .3 + Math.sin(a) * .36 + .04] as [number, number] })
+  const body: [number, number][] = [[-h + .04, .32], ...arch(r), ...arch(f), [h - .06, .3], [h, .5], [h - .03, .68 + hi / 2], [h - .3, .82 + hi / 2], [h - 1.15, .95 + hi], [-h + .3, 1 + hi], [-h + .03, .92 + hi], [-h, .6]]
+  const b = .95 + hi, cab: [number, number][] = kind === 0 ? [[-h + .5, b], [h - 1.08, b], [h - 1.95, 1.38], [h - 2.3, 1.45], [-h + 1.65, 1.45], [-h + 1.25, 1.38]] : kind === 1 ? [[-h + .06, b], [h - 1.05, b], [h - 1.8, 1.62], [h - 2.1, 1.7], [-h + .7, 1.7], [-h + .4, 1.62]] : [[-h + 1.75, b], [h - 1.2, b], [h - 1.9, 1.74], [h - 2.2, 1.82], [-h + 2.05, 1.82], [-h + 1.85, 1.74]]
+  const cx = cab.reduce((s, p) => s + p[0], 0) / 6, cy = b + .28, top = cab[2][1], side = cab.map(([z, y]) => [cx + (z - cx) * .86, Math.min(cy + (y - cy) * .74, top - .1)] as [number, number])
+  const pane = (p: [number, number], q: [number, number], out: number) => { const l = Math.hypot(q[0] - p[0], q[1] - p[1]), g = new THREE.BoxGeometry(W * .74, .05, l * .82); g.rotateX(-Math.atan2(q[1] - p[1], q[0] - p[0])); return g.translate(0, (p[1] + q[1]) / 2 + .03, (p[0] + q[0]) / 2 + out) }
+  const mid = (cab[0][0] + cab[1][0]) / 2, a = [part(shell(body, W, .8, .05), 0xffffff, 0, .28), part(shell(cab, W - .1, b, .3), 0xffffff, 0, .28), part(shell(side, W - .02, b, .32), 0x0d1216, 0, .08), part(pane(cab[1], cab[2], .04), 0x0d1216, 0, .08), part(pane(cab[0], cab[5], -.04), 0x0d1216, 0, .08), ...wheels(W / 2 - .09, f, r),
+    part(box(W - .1, .16, .1, 0, .42, h - .01), 0x1c1f22, 0, .7), part(box(W - .1, .16, .1, 0, .42, -h + .01), 0x1c1f22, 0, .7), part(box(.86, .12, .05, 0, .64 + hi / 2, h + .02), 0x101214, 0, .4), part(box(.46, .13, .03, 0, .66, -h - .02), 0xe9ebe6, 0, .6)]
+  a.push(part(box(W - .02, .32, .035, 0, .72, mid), 0x33373a, 0, .6)); if (kind === 2) a.push(part(box(W - .34, .04, 1.45, 0, 1.0 + hi, -h + .95), 0x1d1f21, 0, .9))
+  for (const x of [-.64, .64]) { a.push(part(box(.4, .15, .08, x, .7 + hi / 2, h - .02), 0xfff6e0, 1, .15)); a.push(part(box(.36, .17, .08, x, .82 + hi / 2, -h + .0), 0x8a1010, 2, .2)); a.push(part(box(.2, .13, .1, x * 1.52, b + .05, h - 1.5), 0xffffff, 0, .3)) }
   return merge(a)
 }
 function bus() { // AC Transit livery: white, green + black band
@@ -57,6 +60,6 @@ export const signalPole = () => merge([part(new THREE.CylinderGeometry(.08, .11,
 export function modelMat(key: string, walk = false) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: .05 })
   return patch(m, 'model' + key, { ...U }, { head: `attribute vec2 emi; varying vec2 vE; uniform float uTime;`, at: { begin_vertex: `vE=emi; ${walk ? 'float ph=uTime*7.+instanceMatrix[3].x*3.+instanceMatrix[3].z; if(emi.x>3.5&&emi.x<5.5){ float s=emi.x>4.5?1.:-1.; transformed.z+=sin(ph)*s*(.8-position.y)*.42; } transformed.y+=abs(cos(ph))*.03;' : ''}` } }, {
-    head: 'varying vec2 vE; uniform float uNight,uGlow;', at: { roughnessmap_fragment: 'roughnessFactor=vE.y;', emissivemap_fragment: 'float on=smoothstep(.12,.5,uNight); if(vE.x>.5&&vE.x<1.5) totalEmissiveRadiance+=vec3(1.,.88,.68)*3.2*on*uGlow; else if(vE.x>1.5&&vE.x<2.5) totalEmissiveRadiance+=vec3(1.,.04,.02)*1.7*on*uGlow; else if(vE.x>2.5&&vE.x<3.5) totalEmissiveRadiance+=vec3(1.,.85,.6)*.45*on*uGlow;' },
+    head: 'varying vec2 vE; uniform float uNight,uGlow;', at: { roughnessmap_fragment: 'roughnessFactor=max(vE.y,.2);', emissivemap_fragment: 'float on=smoothstep(.12,.5,uNight); if(vE.x>.5&&vE.x<1.5) totalEmissiveRadiance+=vec3(1.,.88,.68)*3.2*on*uGlow; else if(vE.x>1.5&&vE.x<2.5) totalEmissiveRadiance+=vec3(1.,.04,.02)*1.7*on*uGlow; else if(vE.x>2.5&&vE.x<3.5) totalEmissiveRadiance+=vec3(1.,.85,.6)*.45*on*uGlow;' },
   }) as THREE.MeshStandardMaterial
 }
