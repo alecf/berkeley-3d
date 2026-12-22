@@ -7,6 +7,8 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
+    "lan": "vite build && vite preview --mode lan --host --port 5190",
+    "test": "node --test scripts/address.test.ts",
     "data": "uv run scripts/build_data.py",
     "shots": "node scripts/shots.mjs"
   },
@@ -23,6 +25,7 @@
   },
   "devDependencies": {
     "@types/three": "^0.187.0",
+    "@vitejs/plugin-basic-ssl": "^2.3.0",
     "playwright": "^1.66.1",
     "typescript": "^7.1.2",
     "vite": "^8.4.5"

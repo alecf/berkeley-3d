@@ -22,6 +22,8 @@ npm run dev        # http://localhost:5188
 ## Commands
 
 - `node scripts/shots.mjs [dir] [view ...]` renders named views; `node scripts/check.mjs` runs behaviour checks. Both need the dev server and Google Chrome.
+- `npm run lan` builds and serves over self-signed HTTPS on port 5190, for phones on your network. Browsers only share location with secure pages, so "Go to my location" needs this (or localhost).
+- `npm test` checks address search; `node scripts/check-find.mjs` checks the search box and location button in Chrome. Addresses are OpenStreetMap points in `public/data/addresses.json`, searched on the device; neither searches nor locations are sent anywhere. Rebuild with `uv run scripts/fetch_data.py addresses`.
 - `uv run scripts/fetch_data.py`, then `uv run scripts/build_data.py`, rebuilds `public/data` (about 1 GB of downloads into `.cache`). `public/data/stars.bin` is copied from `@takram/three-atmosphere/assets`.
 
 three is held at 0.187 because stable `postprocessing` 6.39 does not yet accept 0.188.

@@ -9,14 +9,26 @@ button, select, input { font: inherit; color: inherit }
 #ui { position: fixed; inset: 0; pointer-events: none; text-shadow: var(--shade) }
 #ui::after { content: ''; position: absolute; inset: auto 0 0; height: 210px; background: linear-gradient(transparent, rgb(12 30 36 / .62)); z-index: -1 }
 #ui::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 320px; background: linear-gradient(90deg, rgb(12 30 36 / .42), transparent); z-index: -1 }
-#ui nav, #ui button, #ui input, #ui select, #card { pointer-events: auto }
+#ui nav, #find, #ui button, #ui input, #ui select, #card { pointer-events: auto }
 header { position: absolute; left: 28px; top: 22px }
 h1 { font-size: 40px; font-weight: 800; letter-spacing: -.025em; line-height: 1 }
 #where { font-size: 17px; min-height: 1.4em; margin-top: 5px; font-weight: 500 }
-#places { position: absolute; left: 28px; top: 116px; display: grid; justify-items: start; gap: 1px }
+#places { position: absolute; left: 28px; top: 172px; display: grid; justify-items: start; gap: 1px }
 #places button { background: none; border: 0; padding: 4px 0; cursor: pointer; text-shadow: inherit; opacity: .84; text-align: left }
 #places button:hover { opacity: 1 }
 #places button[aria-current=true] { opacity: 1; font-weight: 750; color: #ffc77d }
+#find { position: absolute; left: 28px; top: 108px; width: 290px; display: flex; z-index: 3; text-shadow: none }
+#q { flex: 1; min-width: 0; height: 44px; padding: 3px 12px 0; border: 0; border-radius: 5px 0 0 5px; background: var(--fog); color: var(--ink); font-size: 16px }
+#q::placeholder { color: #4c6167; opacity: 1 }
+#here { width: 46px; border: 0; border-left: 1px solid #b9c5c5; border-radius: 0 5px 5px 0; background: var(--fog); color: var(--bay); display: grid; place-items: center; cursor: pointer }
+#here:hover { background: #fff } #here[aria-busy=true] svg { animation: seek 1s ease-in-out infinite alternate } @keyframes seek { to { opacity: .25 } }
+#hits, #findmsg { position: absolute; top: 48px; left: 0; right: 0; background: var(--fog); color: var(--ink); border-radius: 5px; box-shadow: 0 6px 22px rgb(8 22 26 / .35) }
+#hits { list-style: none; padding: 4px; max-height: min(330px, 46vh); overflow-y: auto }
+#hits li { padding: 8px 9px 6px; border-radius: 3px; cursor: pointer; line-height: 1.25 } #hits li small { display: block; color: #4c6167; font-size: 13px }
+#hits li:hover { background: #d3dddd } #hits li[aria-selected=true] { background: var(--poppy); color: #24180a } #hits li[aria-selected=true] small { color: #3b2a12 }
+#findmsg { padding: 10px 12px 8px; font-size: 14.5px }
+#pin { position: absolute; left: 0; top: 0; width: 0; height: 0 } #pin svg { position: absolute; left: -15px; bottom: 0; filter: drop-shadow(0 2px 4px rgb(0 0 0 / .4)) }
+#pinlabel { position: absolute; bottom: 48px; left: 0; transform: translateX(-50%); width: max-content; max-width: 230px; background: var(--fog); color: var(--ink); text-shadow: none; padding: 6px 11px 4px; border-radius: 4px; font-weight: 650; text-align: center; line-height: 1.25 } #pinlabel small { display: block; font-weight: 450; font-size: 13px }
 #modes { position: absolute; right: 24px; top: 24px; display: flex; background: rgb(20 40 45 / .72); border-radius: 6px; overflow: hidden; text-shadow: none }
 #modes button { border: 0; background: none; padding: 9px 15px 7px; cursor: pointer }
 #modes button:hover { background: rgb(255 255 255 / .1) }
@@ -44,7 +56,7 @@ footer { position: absolute; left: 28px; right: 28px; bottom: 30px; display: fle
 #loading.done { opacity: 0; pointer-events: none }
 @media (max-width: 820px) {
   header { left: 16px; top: 14px } h1 { font-size: 28px } #modes { left: 16px; right: auto; top: 84px } #modes button { padding: 8px 10px 6px; font-size: 14px }
-  #places { left: 0; right: 0; top: 130px; display: flex; overflow-x: auto; padding: 4px 16px; gap: 16px; scrollbar-width: none } #places button { white-space: nowrap }
+  #find { left: 16px; right: 16px; top: 128px; width: auto } #places { left: 0; right: 0; top: 178px; display: flex; overflow-x: auto; padding: 4px 16px; gap: 16px; scrollbar-width: none } #places button { white-space: nowrap }
   #help { display: none } footer { flex-direction: column; align-items: stretch; gap: 8px; left: 16px; right: 16px; bottom: 34px } #dial { flex: none; height: 64px } #when { width: auto } #credit { left: 16px; font-size: 10px }
 }
-@media (prefers-reduced-motion: reduce) { #loading { transition: none } }
+@media (prefers-reduced-motion: reduce) { #loading { transition: none } #here[aria-busy=true] svg { animation: none } }

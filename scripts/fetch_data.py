@@ -76,6 +76,40 @@ def fetch_osm():
         if m and any(w < p["lon"] < e and s < p["lat"] < n for x in m for p in x["geometry"]): out[k].append(dict(type="relation", id=i, tags=t, members=m))
     for k, v in out.items(): (CACHE / f"osm_{k}.json").write_text(json.dumps(dict(elements=v))); print("osm", k, len(v), flush=True)
 
+def fetch_addresses():
+    """Address points + the city limits from the same extract -> public/data/addresses.json (search runs offline in the browser)."""
+    import osmium
+    pbf = CACHE / "norcal.osm.pbf"; download(PBF_URL, pbf); streets, ring_ways = {}, []
+    for o in osmium.FileProcessor(pbf, osmium.osm.RELATION).with_filter(osmium.filter.KeyFilter("boundary")):
+        if o.id == 2833528: ring_ways = [m.ref for m in o.members if m.type == "w" and m.role in ("outer", "")]
+    lines = {}
+    for o in osmium.FileProcessor(pbf, osmium.osm.NODE | osmium.osm.WAY).with_locations().with_filter(osmium.filter.KeyFilter("addr:housenumber")):
+        st, num = o.tags.get("addr:street"), o.tags.get("addr:housenumber")
+        if not st or not num: continue
+        ps = [(o.location.lon, o.location.lat)] if o.is_node() else [(p.location.lon, p.location.lat) for p in o.nodes if p.location.valid()]
+        if not ps: continue
+        if not o.is_node(): ps = ps[:-1] if len(ps) > 1 and ps[0] == ps[-1] else ps
+        x, n = to_local(sum(a for a, _ in ps) / len(ps), sum(b for _, b in ps) / len(ps))
+        if not (X0 < x < X1 and N0 < n < N1): continue
+        L = streets.setdefault(st.strip(), [])
+        for k in num.replace(",", ";").split(";"):
+            k = k.strip()
+            if k and not any(q[0] == k and abs(q[1] - x) + abs(q[2] + n) < 80 for q in L): L.append([k, round(x), round(-n)])
+    for o in osmium.FileProcessor(pbf, osmium.osm.NODE | osmium.osm.WAY).with_locations().with_filter(osmium.filter.EntityFilter(osmium.osm.WAY)).with_filter(osmium.filter.IdFilter(ring_ways)):
+        lines[o.id] = [to_local(p.lon, p.lat) for p in o.nodes]         # boundary ways are untagged, so look them up by id
+    missing = [w for w in ring_ways if w not in lines]
+    if not lines or missing: sys.exit(f"city boundary incomplete: missing ways {missing}")
+    left = list(lines.values()); ring = left.pop(0)                      # chain the boundary ways into one ring
+    while left:
+        i = min(range(len(left)), key=lambda i: min(math.dist(ring[-1], left[i][0]), math.dist(ring[-1], left[i][-1]))); w = left.pop(i)
+        if math.dist(ring[-1], w[0]) > math.dist(ring[-1], w[-1]): w = w[::-1]
+        if math.dist(ring[-1], w[0]) > 1: sys.exit("city boundary does not close")
+        ring += w[1:]
+    if math.dist(ring[0], ring[-1]) > 1: sys.exit("city boundary does not close")
+    key = lambda q: (int("".join(c for c in q[0] if c.isdigit()) or 0), q[0])
+    out = dict(city=[round(v) for x, n in ring for v in (x, -n)], streets={k: [v for q in sorted(streets[k], key=key) for v in q] for k in sorted(streets)})
+    (OUT / "addresses.json").write_text(json.dumps(out, separators=(",", ":"), ensure_ascii=False)); print("streets", len(streets), "addresses", sum(map(len, streets.values())), "ring", len(ring), flush=True)
+
 def fetch_dem():
     f = CACHE / "dem.npy"
     if f.exists(): return
@@ -166,5 +200,5 @@ def fetch_lidar(max_depth=9):
 
 if __name__ == "__main__":
     CACHE.mkdir(exist_ok=True)
-    for step in (fetch_osm, fetch_dem, fetch_naip, fetch_outer, fetch_lidar):
+    for step in (fetch_osm, fetch_addresses, fetch_dem, fetch_naip, fetch_outer, fetch_lidar):
         if len(sys.argv) < 2 or step.__name__.endswith(sys.argv[1]): step()

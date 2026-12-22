@@ -12,6 +12,7 @@ import { Sky } from './render/sky'
 import { Grade, MarineLayer } from './render/fog'
 import { U } from './render/shared'
 import { Dial } from './ui/dial'
+import { setupFind } from './ui/find'
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 type Place = { name: string; at: [number, number]; dist: number; from: number; pitch: number; up?: number }
@@ -64,12 +65,21 @@ async function main() {
   const pose = (p: Place, turn = 0) => { const t = target(p), a = THREE.MathUtils.degToRad(p.from + turn), e = THREE.MathUtils.degToRad(p.pitch); return { t, c: new THREE.Vector3(t.x - Math.sin(a) * Math.cos(e) * p.dist, t.y + Math.sin(e) * p.dist, t.z + Math.cos(a) * Math.cos(e) * p.dist) } }
   let fly: { c0: THREE.Vector3; t0: THREE.Vector3; c1: THREE.Vector3; t1: THREE.Vector3; k: number; T: number } | null = null, mode = 'explore', cur = 0, tourT = 0, ride = 0
   const flyTo = (i: number, instant = false) => { cur = i; const { t, c } = pose(PLACES[i]); if (instant || matchMedia('(prefers-reduced-motion: reduce)').matches) { camera.position.copy(c); ctl.target.copy(t); fly = null } else fly = { c0: camera.position.clone(), t0: ctl.target.clone(), c1: c, t1: t, k: 0, T: THREE.MathUtils.clamp(camera.position.distanceTo(c) / 900, 1.8, 4.5) }; marksNav() }
+  const pinAt = new THREE.Vector3(); let pinned = false
+  /** fly to a point, looking at the building from its street side, and drop a pin on it */
+  const goTo = (label: string, note: string, x: number, z: number) => {
+    if (mode !== 'explore') { mode = 'explore'; setMode('explore') }
+    const s = life.nearestPoint(x, z), g = city.ground.at(x, z), b = city.buildingAt(x, g + 1, z), away = s ? Math.hypot(x - s.x, z - s.z) : 0, from = away > 3 && away < 90 ? THREE.MathUtils.radToDeg(Math.atan2(x - s!.x, -(z - s!.z))) : 255
+    const p = pose({ name: label, at: PLACES[0].at, dist: 175, from, pitch: 36 }), d = new THREE.Vector3(x, g + 3, z).sub(p.t); p.t.add(d); p.c.add(d)
+    fly = matchMedia('(prefers-reduced-motion: reduce)').matches ? null : { c0: camera.position.clone(), t0: ctl.target.clone(), c1: p.c, t1: p.t, k: 0, T: THREE.MathUtils.clamp(camera.position.distanceTo(p.c) / 900, 1.8, 4.5) }; if (!fly) { camera.position.copy(p.c); ctl.target.copy(p.t) }
+    cur = -1; marksNav(); $('card').hidden = true; pinAt.set(x, (b ? b.y : g) + 2, z); pinned = true; $('pinlabel').replaceChildren(label, Object.assign(document.createElement('small'), { textContent: note })); $('pin').hidden = false
+  }
   const look = { yaw: 0, pitch: 0 }, keys = new Set<string>()
   const setMode = (m: string) => {
     if (m === 'mini') { tilt.enabled = !tilt.enabled; modesUI(); return }
     if (m === 'walk' && mode !== 'walk') { const d = camera.getWorldDirection(new THREE.Vector3()); look.yaw = Math.atan2(-d.x, -d.z); look.pitch = 0; let p = ctl.target.clone(); if (camera.position.y - city.ground.at(camera.position.x, camera.position.z) < 60) p = camera.position.clone(); if (!city.ground.inside(p.x, p.z)) p.set(0, 0, 0); let b = 1e9, q = p; for (const e of life.edges) if (e.cls > 1 && e.cls < 6) for (let i = 0; i < e.p.length - 3; i += 3) { const dd = (e.p[i] - p.x) ** 2 + (e.p[i + 2] - p.z) ** 2; if (dd < b) { b = dd; const h = Math.atan2(e.p[i + 3] - e.p[i], e.p[i + 5] - e.p[i + 2]); q = new THREE.Vector3(e.p[i] - Math.cos(h) * (e.w / 2 + 1.3), 0, e.p[i + 2] + Math.sin(h) * (e.w / 2 + 1.3)) } } camera.position.set(q.x, city.ground.at(q.x, q.z) + 2, q.z) }
     if (m === 'ride') { ride = nearestCar(); look.yaw = 0; look.pitch = .16 }
-    if (m === 'tour') { tourT = 0; flyTo(cur) }
+    if (m === 'tour') { tourT = 0; flyTo(Math.max(0, cur)) }
     if (m === 'explore' && (mode === 'walk' || mode === 'ride')) { const d = camera.getWorldDirection(new THREE.Vector3()); d.y = 0; d.normalize(); const p = camera.position.clone(); ctl.target.copy(p).addScaledVector(d, 60); ctl.target.y = city.ground.at(ctl.target.x, ctl.target.z); fly = { c0: p, t0: ctl.target.clone(), c1: p.clone().addScaledVector(d, -160).add(new THREE.Vector3(0, 130, 0)), t1: ctl.target.clone(), k: 0, T: 1.6 } }
     mode = m; ctl.enabled = m === 'explore'; camera.fov = m === 'walk' ? 62 : m === 'ride' ? 55 : 42; camera.updateProjectionMatrix(); $('card').hidden = true; modesUI()
   }
@@ -77,7 +87,7 @@ async function main() {
 
   // ---- ui
   const nav = $('places'), marksNav = () => nav.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-current', String(i === cur)))
-  PLACES.forEach((p, i) => { const b = document.createElement('button'); b.textContent = p.name; b.onclick = () => { if (mode !== 'explore') { mode = 'explore'; setMode('explore') } flyTo(i) }; nav.append(b) })
+  PLACES.forEach((p, i) => { const b = document.createElement('button'); b.textContent = p.name; b.onclick = () => { if (mode !== 'explore') { mode = 'explore'; setMode('explore') } pinned = false; $('pin').hidden = true; flyTo(i) }; nav.append(b) })
   const modesUI = () => { [...$('modes').children].forEach((b, i) => b.setAttribute('aria-pressed', String(MODES[i][0] === 'mini' ? tilt.enabled : MODES[i][0] === mode))); $('help').hidden = false; $('help').textContent = HELP[mode] }
   MODES.forEach(([k, n]) => { const b = document.createElement('button'); b.textContent = n; b.onclick = () => setMode(k); $('modes').append(b) }); modesUI()
   const tEl = $<HTMLInputElement>('time'), play = $('play'), playUI = () => (play.textContent = speed ? 'Pause' : 'Play the day'); tEl.value = String(minutes); tEl.oninput = () => { minutes = +tEl.value; speed = 0; playUI() }; play.onclick = () => { speed = speed ? 0 : 24; playUI() }; playUI()
@@ -95,6 +105,8 @@ async function main() {
     if (hit) { const s = life.nearestStreet(p.x, p.z); if (s) show(s, `${Math.max(0, Math.round(p.y))} m above sea level`, pickAt.copy(p)) }
   }
   const show = (a: string, b: string, _p: THREE.Vector3) => { const c = $('card'); c.replaceChildren(Object.assign(document.createElement('b'), { textContent: a }), b); c.hidden = false }
+
+  setupFind({ go: h => goTo(h.label, h.note, h.x, h.z), toScene: (lon, lat) => project(meta, lon, lat), modelled: (x, z) => city.ground.inside(x, z), centre: meta })
 
   // ---- loop
   flyTo(0, true); const clock = new THREE.Timer(), F = new THREE.Vector3(), dir = new THREE.Vector3(); let frame = 0, streetT = 0, last = '', paused = false
@@ -116,6 +128,7 @@ async function main() {
     if (agl < 600 || frame % 3 === 0) renderer.shadowMap.needsUpdate = true
     renderer.info.reset(); composer.render(dt); frame++
     if ((streetT -= dt) < 0) { streetT = .4; const s = agl < 700 ? life.nearestStreet(ctl.target.x, ctl.target.z) : ''; if (s !== last) $('where').textContent = last = s }
+    if (pinned) { const v = pinAt.clone().project(camera), e = $('pin'); e.style.transform = `translate(${(v.x + 1) / 2 * innerWidth}px, ${(1 - v.y) / 2 * innerHeight}px)`; e.style.visibility = v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.3 ? 'visible' : 'hidden' }
     if (!$('card').hidden) { const v = pickAt.clone().project(camera), c = $('card'); c.style.left = `${(v.x + 1) / 2 * innerWidth}px`; c.style.top = `${(1 - v.y) / 2 * innerHeight}px`; c.style.visibility = v.z < 1 ? 'visible' : 'hidden' }
     if (speed) tEl.value = String(minutes); const h = Math.floor(minutes / 60), m = Math.floor(minutes % 60); $('clock').textContent = `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`; dial.draw(minutes)
   }

@@ -183,5 +183,6 @@ export class Life {
     this.vm.forEach(m => (m.instanceMatrix.needsUpdate = true))
   }
 
+  nearestPoint(x: number, z: number) { let best = 150 ** 2, r: { x: number; z: number } | null = null; for (const e of this.edges) { if (e.cls < 2 || e.cls > 5 || Math.abs(e.p[0] - x) > 600 || Math.abs(e.p[2] - z) > 600) continue; for (let i = 0; i < e.p.length - 3; i += 3) { const ax = e.p[i], az = e.p[i + 2], dx = e.p[i + 3] - ax, dz = e.p[i + 5] - az, t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))), px = ax + dx * t, pz = az + dz * t, d = (px - x) ** 2 + (pz - z) ** 2; if (d < best) { best = d; r = { x: px, z: pz } } } } return r }
   nearestStreet(x: number, z: number): string { let best = 60, n = ''; for (const e of this.edges) { const nm = this.g.names[e.name]; if (!nm || Math.abs(e.p[0] - x) > 500 || Math.abs(e.p[2] - z) > 500) continue; for (let i = 0; i < e.p.length - 3; i += 3) { const dx = e.p[i + 3] - e.p[i], dz = e.p[i + 5] - e.p[i + 2], t = Math.min(1, Math.max(0, ((x - e.p[i]) * dx + (z - e.p[i + 2]) * dz) / (dx * dx + dz * dz || 1))), d = Math.hypot(e.p[i] + dx * t - x, e.p[i + 2] + dz * t - z); if (d < best) { best = d; n = nm } } } return n }
 }
