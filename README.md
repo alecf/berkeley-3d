@@ -29,3 +29,7 @@ npm run dev        # http://localhost:5188
 three is held at 0.187 because stable `postprocessing` 6.39 does not yet accept 0.188.
 
 Map data © OpenStreetMap contributors, ODbL. USGS and USDA data are public domain.
+
+## License
+
+The code is under the [MIT License](LICENSE). The city data in `public/data` is not: the parts derived from OpenStreetMap (streets, building outlines, addresses, city limits) are © OpenStreetMap contributors under the [Open Database License](https://www.openstreetmap.org/copyright), which requires attribution and sharing adapted databases under the same license. The elevation, lidar and aerial sources are from USGS and USDA.
