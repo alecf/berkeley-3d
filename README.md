@@ -23,7 +23,7 @@ npm run dev        # http://localhost:5188
 
 ## People, bikes and cars
 
-- 1,700 cars and buses and 700 bikes are simulated all the time on the real street graph: they queue, stop at signals and choose turns. Bikes keep to the curb side and prefer bike routes.
+- 1,700 cars and buses and 700 bikes drive the real street graph: they queue, stop at signals and choose turns. Each 250 m block is stepped only when its traffic would have moved about a pixel: every frame up close, a few times a second far away, twice a second out of view. That is roughly a tenth of the work of stepping everything, and only vehicles in view are drawn. Bikes keep to the curb side and prefer bike routes.
 - About 20,000 people have a fixed route and a position worked out from the clock, so anyone out of view costs almost nothing. Only those nearby are drawn: full figures within 150 m, a few boxes beyond that, nobody from high up. Late at night most go home.
 
 ## Commands

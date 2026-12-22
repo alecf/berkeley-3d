@@ -72,16 +72,16 @@ export const lampPost = () => merge([part(new THREE.CylinderGeometry(.06, .1, 7.
 export const signalPole = () => merge([part(new THREE.CylinderGeometry(.08, .11, 5.6, 5).translate(0, 2.8, 0), 0x4e5553), part(box(4.4, .09, .09, -2.2, 5.5, 0), 0x4e5553), part(box(.36, 1, .24, -4.1, 5.35, 0), 0x1b1d1c), part(box(.36, 1, .24, 0, 3.3, .2), 0x1b1d1c)])
 
 /** legs: swing them for walkers, turn the pedals for cyclists. Also picks skin, hair, trousers and frame colours per person. */
-const FIGURE = (legs: 'walk' | 'pedal') => `vE=emi; float leg=emi.x>4.5?1.:-1., ph=uTime*${legs === 'walk' ? '7.' : '8.'}+aSeed*40.;
+const FIGURE = (legs: 'walk' | 'pedal') => `vE=emi; float leg=emi.x>4.5?1.:-1., ph=aWho.y, aSeed=aWho.x;
   #define pick(k) fract(aSeed*k)
-  if(emi.x>3.5&&emi.x<5.5){ float t=pick(17.3); if(emi.y>.85) vColor.rgb=t<.35?vec3(.03,.045,.09):t<.6?vec3(.02):t<.75?vec3(.16,.13,.09):t<.9?vec3(.1,.11,.12):vec3(.33,.3,.24); ${legs === 'walk' ? 'transformed.z+=sin(ph)*leg*(.8-position.y)*.42;' : 'float low=1.-smoothstep(.28,.95,position.y); transformed.y+=sin(ph+leg*1.571)*low*.13; transformed.z+=cos(ph+leg*1.571)*low*.13;'} }
+  if(emi.x>3.5&&emi.x<5.5){ float t=pick(17.3); if(emi.y>.85) vColor.rgb=t<.35?vec3(.03,.045,.09):t<.6?vec3(.02):t<.75?vec3(.16,.13,.09):t<.9?vec3(.1,.11,.12):vec3(.33,.3,.24); ${legs === 'walk' ? 'transformed.z+=sin(ph)*leg*(.8-position.y)*.42;' : 'float low=1.-smoothstep(.28,.95,position.y); transformed.y+=sin(ph+leg*1.571)*low*.13; transformed.z-=cos(ph+leg*1.571)*low*.13;'} }
   else if(emi.x>5.5&&emi.x<6.5) vColor.rgb=mix(vec3(.62,.39,.27),vec3(.1,.05,.03),pow(pick(29.7),1.3));
   else if(emi.x>6.5&&emi.x<7.5){ float t=pick(41.9); vColor.rgb=${legs === 'walk' ? 't<.55?vec3(.012,.009,.008):t<.8?vec3(.07,.035,.018):t<.93?vec3(.3,.19,.08):vec3(.42)' : 't<.4?vec3(.7):t<.7?vec3(.02):t<.85?vec3(.5,.03,.03):vec3(.04,.16,.42)'}; }
   else if(emi.x>7.5){ float t=pick(53.1); vColor.rgb=t<.4?vec3(.02):t<.6?vec3(.5):t<.75?vec3(.04,.13,.3):t<.88?vec3(.4,.03,.03):vec3(.05,.22,.16); }
   ${legs === 'walk' ? 'transformed.y+=abs(cos(ph))*.03;' : ''}`
 export function modelMat(key: string, legs?: 'walk' | 'pedal') {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: .05 })
-  return patch(m, 'model' + (legs ?? key), { ...U }, { head: `attribute vec2 emi; varying vec2 vE; uniform float uTime; ${legs ? 'attribute float aSeed;' : ''}`, at: { begin_vertex: legs ? FIGURE(legs) : 'vE=emi;' } }, {
+  return patch(m, 'model' + (legs ?? key), { ...U }, { head: `attribute vec2 emi; varying vec2 vE; uniform float uTime; ${legs ? 'attribute vec2 aWho;' : ''}`, at: { begin_vertex: legs ? FIGURE(legs) : 'vE=emi;' } }, {
     head: 'varying vec2 vE; uniform float uNight,uGlow;', at: { roughnessmap_fragment: 'roughnessFactor=max(vE.y,.2);', emissivemap_fragment: 'float on=smoothstep(.12,.5,uNight); if(vE.x>.5&&vE.x<1.5) totalEmissiveRadiance+=vec3(1.,.88,.68)*3.2*on*uGlow; else if(vE.x>1.5&&vE.x<2.5) totalEmissiveRadiance+=vec3(1.,.04,.02)*1.7*on*uGlow; else if(vE.x>2.5&&vE.x<3.5) totalEmissiveRadiance+=vec3(1.,.85,.6)*.45*on*uGlow;' },
   }) as THREE.MeshStandardMaterial
 }
