@@ -30,6 +30,7 @@ npm run dev        # http://localhost:5188
 
 - `node scripts/shots.mjs [dir] [view ...]` renders named views; `node scripts/check.mjs` runs behaviour checks. Both need the dev server and Google Chrome.
 - `npm run lan` builds and serves over self-signed HTTPS on port 5190, for phones on your network. Browsers only share location with secure pages, so "Go to my location" needs this (or localhost).
+- `how-it-works.html` is the beginner explainer linked from the page (pictures and styles in `src/how`). Update it when the numbers it quotes change.
 - `npm run deploy` publishes to https://berkeley-3d.alecf.com (settings in `cloudflare.config.ts`; sign in first with `npx cf auth login`).
 - `node scripts/check-life.mjs` checks the clock, names, crowd, bikes and paint.
 - `uv run scripts/build_labels.py` rebuilds place names (`public/data/labels.json`); `uv run scripts/build_data.py graph` rebuilds streets and paths.

@@ -35,7 +35,7 @@ export class PlaceNames {
     }
     near.sort((a, b) => b[0] - a[0])
     // keep clear of the controls, then let the most prominent names claim their space first
-    const taken: number[][] = [...document.querySelectorAll('header, #places, #find, #modes, #layers, #help, #dial, #when')].map(e => e.getBoundingClientRect()).map(r => [r.left - 6, r.top - 4, r.right + 6, r.bottom + 4]), next = new Set<Label>(), max = innerWidth < 820 ? 16 : 42
+    const taken: number[][] = [...document.querySelectorAll('header, #places, #find, #modes, #layers, #help, #dial, #when, #about')].map(e => e.getBoundingClientRect()).map(r => [r.left - 6, r.top - 4, r.right + 6, r.bottom + 4]), next = new Set<Label>(), max = innerWidth < 820 ? 16 : 42
     for (const [, l] of near) {
       if (next.size >= max) break; if (!this.project(l, cam, street)) continue; const h = SIZE[l.style][1], b = [l.sx - l.w / 2 - 5, l.sy - h - 3, l.sx + l.w / 2 + 5, l.sy + 3]
       if (b[0] < 0 || b[2] > innerWidth || b[1] < 0 || b[3] > innerHeight - 20 || taken.some(t => b[0] < t[2] && b[2] > t[0] && b[1] < t[3] && b[3] > t[1]) || this.hidden(l, p)) continue
