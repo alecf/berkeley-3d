@@ -177,6 +177,7 @@ export class Life {
       const left = c.d === 1 ? e.L - c.s : c.s, r = Math.min(9, e.L * .45); if (c.next >= 0 && left < r) { const n = this.edges[c.next]; this.at(n.p, n.s, c.nd === 1 ? Math.min(n.L, 3) : Math.max(0, n.L - 3), c.nd, this.laneOff(n, c.nl), p2); const t = (1 - left / r) ** 2 * .5; p1.x += (p2.x - p1.x) * t; p1.z += (p2.z - p1.z) * t; p1.y += (p2.y - p1.y) * t }
       if (first || Math.hypot(p1.x - c.x, p1.z - c.z) > 25) { c.x = p1.x; c.y = p1.y; c.z = p1.z; c.h = p1.h; c.pitch = 0 }
       else { const k = 1 - Math.exp(-dt * 7), ox = c.x, oz = c.z; c.x += (p1.x - c.x) * k; c.z += (p1.z - c.z) * k; c.y += (p1.y - c.y) * k; const mv = Math.hypot(c.x - ox, c.z - oz); if (mv > .004) { let dh = Math.atan2(c.x - ox, c.z - oz) - c.h; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); c.h += dh * Math.min(1, dt * 6 + mv * .35) } c.pitch += (Math.atan(p1.g) - c.pitch) * k }
+      c.y = Math.max(c.y, this.city.ground.at(c.x, c.z) + .13)   // street profiles are sampled every 12 m and can cut into steep hillsides
       this.set(this.vm[c.kind], c.slot, c.x, c.y, c.z, c.h, c.pitch)
     }
     this.vm.forEach(m => (m.instanceMatrix.needsUpdate = true))
