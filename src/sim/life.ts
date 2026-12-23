@@ -41,10 +41,10 @@ export class Life {
     for (const [a, b, cls, one, w, name, f, bike, busy] of g.edges) {
       const n = f.length / 3, p = new Float32Array(f), s = new Float32Array(n); for (let i = 1; i < n; i++) s[i] = s[i - 1] + Math.hypot(p[i * 3] - p[i * 3 - 3], p[i * 3 + 2] - p[i * 3 - 1])
       const e: Edge = { id: this.edges.length, a, b, cls, one: !!one, w, name, p, s, L: s[n - 1], lanes: cls === 0 ? Math.max(3, Math.round((w - 4) / 3.7)) : cls === 2 || cls === 3 ? 2 : 1, bike, busy, steep: Math.abs(p[n * 3 - 2] - p[1]) / Math.max(12, s[n - 1]), cell: this.cellAt(p[(n >> 1) * 3], p[(n >> 1) * 3 + 1], p[(n >> 1) * 3 + 2]) }
-      this.edges.push(e); (this.out[a] ??= []).push(e.id); (this.out[b] ??= []).push(e.id)
+      this.edges.push(e); this.out[a] ??= []; this.out[a].push(e.id); this.out[b] ??= []; this.out[b].push(e.id)
     }
   }
-  private cellAt(x: number, y: number, z: number) { const S = 250, i = Math.floor(x / S), j = Math.floor(z / S), k = (i + 500) * 1000 + j + 500; let c = this.cells.get(k); if (!c) this.cells.set(k, c = { x: (i + .5) * S, z: (j + .5) * S, y, r: S * .71 + 90, cars: [], due: 0, seen: true, d: 0 }); return c }
+  private cellAt(x: number, y: number, z: number) { const S = 250, i = Math.floor(x / S), j = Math.floor(z / S), k = (i + 500) * 1000 + j + 500; let c = this.cells.get(k); if (!c) { c = { x: (i + .5) * S, z: (j + .5) * S, y, r: S * .71 + 90, cars: [], due: 0, seen: true, d: 0 }; this.cells.set(k, c) } return c }
   nameOf(e: Edge) { return this.g.names[e.name] }
 
   build(nCars: number, nBikes: number) { this.traffic(nCars, nBikes); this.signals(); this.parked(); this.lamps(); this.rail(); this.boats(); this.walkers(); this.piers() }
@@ -93,7 +93,7 @@ export class Life {
       }
       if (ref !== null) this.phase.set(n, { ref, off: (n * 7.3) % 40 })
     })
-    const pole = this.inst(signalPole(), modelMat('pole'), heads.length); heads.forEach((h, i) => this.set(pole, i, h.x, h.y, h.z, h.h))
+    const pole = this.inst(signalPole(), modelMat('pole'), heads.length); heads.forEach((h, i) => { this.set(pole, i, h.x, h.y, h.z, h.h) })
     const mat = new THREE.MeshBasicMaterial(); patch(mat, 'lamp', { ...U }, {}, { head: 'uniform float uGlow;', at: { color_fragment: 'diffuseColor.rgb*=uGlow*2.;' } })
     this.lampsR = this.inst(new THREE.CircleGeometry(.13, 8), mat, heads.length * 2, false); this.lampsR.receiveShadow = false
     heads.forEach((h, i) => { const c = Math.cos(h.h), s = Math.sin(h.h); this.set(this.lampsR, i * 2, h.x - 4.1 * c + .14 * s, h.y + 5.35, h.z + 4.1 * s + .14 * c, h.h); this.set(this.lampsR, i * 2 + 1, h.x + .34 * s, h.y + 3.3, h.z + .34 * c, h.h); this.lampsR.setColorAt(i * 2, tmp.c.set('red')); this.lampsR.setColorAt(i * 2 + 1, tmp.c) })
@@ -119,7 +119,7 @@ export class Life {
 
   private lamps() {
     const L: { x: number; y: number; z: number; h: number }[] = []; for (const e of this.edges) { if (e.cls < 2 || e.cls > 5 || e.L < 24) continue; const gap = e.cls < 5 ? 38 : 62; let k = e.id % 2; for (let s = 12; s < e.L - 8; s += gap, k++) { const d = k % 2 ? 1 : -1 as 1 | -1, o = this.at(e.p, e.s, s, d, e.w / 2 + .5, {} as any); L.push({ x: o.x, y: this.city.ground.at(o.x, o.z) + .2, z: o.z, h: o.h - Math.PI / 2 }) } }
-    const post = this.inst(lampPost(), modelMat('post'), L.length); L.forEach((l, i) => this.set(post, i, l.x, l.y, l.z, l.h))
+    const post = this.inst(lampPost(), modelMat('post'), L.length); L.forEach((l, i) => { this.set(post, i, l.x, l.y, l.z, l.h) })
     const mat = new THREE.MeshBasicMaterial({ map: glow(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -8 })
     patch(mat, 'pool', { ...U }, {}, { head: 'uniform float uNight,uGlow;', at: { map_fragment: 'float gl=diffuseColor.a*texture2D(map,vMapUv).r; diffuseColor=vec4(vec3(1.,.62,.3)*gl*uGlow*.1*smoothstep(.12,.5,uNight),1.);' } })
     const pg = new THREE.PlaneGeometry(26, 26).rotateX(-Math.PI / 2), pool = this.inst(pg, mat, L.length, false); pool.receiveShadow = false; pool.renderOrder = 3
@@ -144,7 +144,7 @@ export class Life {
   private lastDeck = -9
 
   private boats() {
-    const b = this.g.boats, m = modelMat('boat'), o = this.inst(sailboat(false), m, b.length); b.forEach(([x, z, a, L], i) => this.set(o, i, x, .3, z, a + Math.PI / 2 + (i % 2 ? Math.PI : 0), 0, L))
+    const b = this.g.boats, m = modelMat('boat'), o = this.inst(sailboat(false), m, b.length); b.forEach(([x, z, a, L], i) => { this.set(o, i, x, .3, z, a + Math.PI / 2 + (i % 2 ? Math.PI : 0), 0, L) })
     const R = rng(9); for (let i = 0; i < 42; i++) this.sails.push({ x: -6200 - R() * 5200, z: -3500 + R() * 8500, r: 120 + R() * 500, a: R() * 6.28, w: (.006 + R() * .01) * (R() < .5 ? -1 : 1), s: 8 + R() * 7 }); this.sail = this.inst(sailboat(true), m, this.sails.length)
   }
   private piers() {
@@ -162,7 +162,7 @@ export class Life {
     for (const e of this.edges) { if (e.cls < 2 || e.cls > 5 || e.L < 25) continue; const x = e.p[0], z = e.p[2], core = x > -500 && x < 1100 && z > -900 && z < 1500, n = Math.floor(Math.min(e.L / 2.2, e.L * (core ? 1 / 14 : e.cls < 5 ? 1 / 55 : 1 / 110) + e.busy * 4) + R()); if (!n) continue; const p: number[] = []; for (let i = 0; i < e.p.length; i += 3) p.push(e.p[i], e.p[i + 2]); add(p, n, e.w / 2 + 1.35) }
     this.feet = new Crowd(this.group, 'person', 1800, 7000); this.bikes = new Crowd(this.group, 'cyclist', 260, 900)
   }
-  get population() { let walk = 0, ride = 0; for (const s of this.strolls) s.bike ? ride += s.who.length : walk += s.who.length; for (const c of this.cars) if (c.kind === BIKE) ride++; return { walk, ride, drive: this.cars.length - (this.cars.filter(c => c.kind === BIKE).length), drawn: [this.feet.drawn, this.bikes.drawn] } }
+  get population() { let walk = 0, ride = 0; for (const s of this.strolls) if (s.bike) ride += s.who.length; else walk += s.who.length; for (const c of this.cars) if (c.kind === BIKE) ride++; return { walk, ride, drive: this.cars.length - (this.cars.filter(c => c.kind === BIKE).length), drawn: [this.feet.drawn, this.bikes.drawn] } }
 
   /** place whoever is near enough to see: full figures close by, simple ones farther out, nobody from high up */
   private stroll(cam: THREE.Vector3, agl: number, hour: number, view?: THREE.Frustum) {
@@ -185,7 +185,8 @@ export class Life {
   /** fewer cars and bikes late at night. They come and go only out of the viewer's sight, except when the clock jumps. */
   private shift(hour: number, cam: THREE.Vector3) {
     const jump = this.hourWas >= 0 && Math.min(Math.abs(hour - this.hourWas), 24 - Math.abs(hour - this.hourWas)) > .2, f = outAt(OUT.cars, hour), b = outAt(OUT.feet, hour); this.hourWas = hour
-    if (!jump && (this.shiftIn -= 1) > 0) return; this.shiftIn = 20
+    if (!jump) { this.shiftIn -= 1; if (this.shiftIn > 0) return }
+    this.shiftIn = 20
     this.cars.forEach((c, i) => { const want = c.rank < (c.kind === BIKE ? b : f) || i === this.ridden; if (want === c.on || (!jump && Math.hypot(c.x - cam.x, c.y - cam.y, c.z - cam.z) < 500)) return; c.on = want; if (want) { c.t = this.clock; this.join(c) } else this.leave(c) })
   }
   private shiftIn = 0
@@ -207,7 +208,7 @@ export class Life {
   // Cars stay in their lane's queue (rearmost first) and their block's list, so nothing is regrouped or sorted each frame.
   private lane(e: number, d: number, lane: number) { return e * 16 + (d > 0 ? 8 : 0) + lane }
   private join(c: Car) {
-    const k = this.lane(c.e, c.d, c.lane); let a = this.lanes.get(k); if (!a) this.lanes.set(k, a = []); let i = 0; while (i < a.length && (a[i].s - c.s) * c.d < 0) i++; a.splice(i, 0, c)
+    const k = this.lane(c.e, c.d, c.lane); let a = this.lanes.get(k); if (!a) { a = []; this.lanes.set(k, a) } let i = 0; while (i < a.length && (a[i].s - c.s) * c.d < 0) i++; a.splice(i, 0, c)
     c.cell = this.edges[c.e].cell; c.ci = c.cell.cars.push(c) - 1
   }
   private leave(c: Car) { const a = this.lanes.get(this.lane(c.e, c.d, c.lane))!; a.splice(a.indexOf(c), 1); const l = c.cell.cars, z = l.pop()!; if (z !== c) { l[c.ci] = z; z.ci = c.ci } }

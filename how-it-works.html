@@ -14,12 +14,13 @@
 <main>
 <section style="padding-top:0"><h2>How one picture is drawn</h2><p><span>Choose a step to see the same view at that stage.</span></p><div class="build">
 <figure><img id="pic" src="/src/how/stage5.webp" width="1280" height="800" alt="The finished view of the Campanile and campus, with the Bay behind" /></figure>
+<!-- biome-ignore lint/a11y/useSemanticElements: a fieldset would bring browser default borders and layout to a toolbar -->
 <div id="stages" role="group" aria-label="Stages of drawing one picture">
-<button data-n="1" data-alt="The same view as a wireframe of thin lines" aria-pressed="false"><b>Triangles</b>Every object is a mesh, which is a set of points joined into triangles. Graphics chips are built to draw triangles very quickly.</button>
-<button data-n="2" data-alt="The same view as plain grey solid shapes" aria-pressed="false"><b>Solid shapes</b>With the triangles filled in, the city looks like a clay model. Building heights come from laser measurements taken by aircraft. Trees are left out of these first two pictures.</button>
-<button data-n="3" data-alt="The same view with textures but no sunlight" aria-pressed="false"><b>Textures and materials</b>A texture is a picture wrapped onto a shape, like wallpaper. A material sets how the surface reflects light, so brick looks rough and glass looks shiny.</button>
-<button data-n="4" data-alt="The same view with sunlight and shadows" aria-pressed="false"><b>Sunlight and shadows</b>One light sits where the sun would be over Berkeley. To place the shadows, the scene is first drawn from the sun’s position. Anything the sun can’t see is in shadow.</button>
-<button data-n="5" data-alt="The finished view of the Campanile and campus, with the Bay behind" aria-pressed="true"><b>Camera effects</b>The picture is then adjusted like a photo. This step adds distant haze, a glow around bright spots, darker corners where surfaces meet, and color correction.</button>
+<button type="button" data-n="1" data-alt="The same view as a wireframe of thin lines" aria-pressed="false"><b>Triangles</b>Every object is a mesh, which is a set of points joined into triangles. Graphics chips are built to draw triangles very quickly.</button>
+<button type="button" data-n="2" data-alt="The same view as plain grey solid shapes" aria-pressed="false"><b>Solid shapes</b>With the triangles filled in, the city looks like a clay model. Building heights come from laser measurements taken by aircraft. Trees are left out of these first two pictures.</button>
+<button type="button" data-n="3" data-alt="The same view with textures but no sunlight" aria-pressed="false"><b>Textures and materials</b>A texture is a picture wrapped onto a shape, like wallpaper. A material sets how the surface reflects light, so brick looks rough and glass looks shiny.</button>
+<button type="button" data-n="4" data-alt="The same view with sunlight and shadows" aria-pressed="false"><b>Sunlight and shadows</b>One light sits where the sun would be over Berkeley. To place the shadows, the scene is first drawn from the sun’s position. Anything the sun can’t see is in shadow.</button>
+<button type="button" data-n="5" data-alt="The finished view of the Campanile and campus, with the Bay behind" aria-pressed="true"><b>Camera effects</b>The picture is then adjusted like a photo. This step adds distant haze, a glow around bright spots, darker corners where surfaces meet, and color correction.</button>
 </div></div></section>
 <section class="bay"><h2>From the real city to your screen</h2>
 <div class="flow">

@@ -31,6 +31,7 @@ bun run dev        # http://localhost:5188
 ## Commands
 
 - `node scripts/shots.mjs [dir] [view ...]` renders named views; `node scripts/check.mjs` runs behaviour checks. Both need the dev server and Google Chrome.
+- `bun run lint` runs Biome, and `bun run typecheck` runs the TypeScript compiler.
 - `bun run lan` builds and serves over self-signed HTTPS on port 5190, for phones on your network. Browsers only share location with secure pages, so "Go to my location" needs this (or localhost).
 - `how-it-works.html` is the beginner explainer linked from the page (pictures and styles in `src/how`). Update it when the numbers it quotes change.
 - `bun run deploy` publishes to https://berkeley-3d.alecf.com (settings in `cloudflare.config.ts`; sign in first with `bunx cf auth login`).
