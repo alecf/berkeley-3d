@@ -1,0 +1,27 @@
+version: 2
+updates:
+  - package-ecosystem: bun
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+    # three is held at 0.187: stable postprocessing 6.39 does not accept 0.188 (see README.md)
+    ignore:
+      - dependency-name: three
+        versions: [">=0.188"]
+      - dependency-name: "@types/three"
+        versions: [">=0.188"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
