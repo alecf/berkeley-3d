@@ -1,6 +1,6 @@
 import { defineConfig } from 'cf/config'
 
-// Static site only: `npm run deploy` builds and uploads dist/. The account comes from your `cf auth login`.
+// Static site only: `bun run deploy` builds and uploads dist/. The account comes from your `bunx cf auth login`.
 export default defineConfig({
   worker: {
     name: 'berkeley-3d',

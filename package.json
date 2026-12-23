@@ -4,12 +4,13 @@
   "version": "0.1.0",
   "license": "MIT",
   "type": "module",
+  "packageManager": "bun@1.4.5",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "lan": "vite build && vite preview --mode lan --host --port 5190",
-    "deploy": "npm run build && cf deploy ./dist",
+    "deploy": "bun run build && cf deploy ./dist",
     "test": "node --test scripts/address.test.ts",
     "data": "uv run scripts/build_data.py",
     "shots": "node scripts/shots.mjs"
