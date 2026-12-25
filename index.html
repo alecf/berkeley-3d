@@ -14,14 +14,18 @@
 <div id="ui" hidden>
   <div id="names" aria-hidden="true"></div>
   <header><h1>Berkeley</h1><p id="where"></p></header>
+  <!-- biome-ignore lint/a11y/useSemanticElements: the form is the search landmark, and it is styled and scripted as a form -->
   <form id="find" role="search">
     <input id="q" type="text" role="combobox" aria-expanded="false" aria-controls="hits" aria-autocomplete="list" aria-label="Jump to an address" placeholder="Jump to an address" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go" />
     <button id="here" type="button" aria-label="Go to my location" title="Go to my location"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/></svg></button>
+    <!-- biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: a list of options is the usual markup for a listbox -->
     <ul id="hits" role="listbox" aria-label="Matching addresses" hidden></ul>
     <p id="findmsg" role="status" hidden></p>
   </form>
   <nav id="places" aria-label="Places"></nav>
+  <!-- biome-ignore lint/a11y/useSemanticElements: a fieldset would bring browser default borders and layout to a toolbar -->
   <div id="modes" role="group" aria-label="Ways to look around"></div>
+  <!-- biome-ignore lint/a11y/useSemanticElements: a fieldset would bring browser default borders and layout to a toolbar -->
   <div id="layers" role="group" aria-label="Names on the map"></div>
   <div id="pin" hidden><svg viewBox="0 0 30 42" width="30" height="42" aria-hidden="true"><path d="M15 41C15 41 2 24 2 14.5a13 13 0 0 1 26 0C28 24 15 41 15 41z" fill="#f39a2d" stroke="#24180a" stroke-width="1.5"/><circle cx="15" cy="14.5" r="5" fill="#24180a"/></svg><span id="pinlabel"></span></div>
   <div id="card" role="status" hidden></div>
@@ -31,7 +35,7 @@
       <canvas id="profile" aria-hidden="true"></canvas>
       <input id="time" type="range" min="0" max="1439" step="1" aria-label="Time of day" />
     </div>
-    <div id="when"><output id="clock"></output><button id="play"></button>
+    <div id="when"><output id="clock"></output><button type="button" id="play"></button>
       <label>Season <select id="season"><option value="10-04">October</option><option value="12-21">December</option><option value="03-20">March</option><option value="06-21">June</option></select></label>
       <label>Fog <input id="fog" type="range" min="0" max="1" step="0.01" value="0" /></label></div>
   </footer>

@@ -91,9 +91,9 @@ async function main() {
   const nearestCar = () => { let b = 1e12, k = 0; const p = mode === 'ride' ? life.cars[(Math.random() * life.cars.length) | 0] : ctl.target; life.cars.forEach((c, i) => { const d = (c.x - p.x) ** 2 + (c.z - p.z) ** 2; if (d < b && c.on && c.v > 3) { b = d; k = i } }); return k }
 
   // ---- ui
-  const nav = $('places'), marksNav = () => nav.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-current', String(i === cur)))
+  const nav = $('places'), marksNav = () => nav.querySelectorAll('button').forEach((b, i) => { b.setAttribute('aria-current', String(i === cur)) })
   PLACES.forEach((p, i) => { const b = document.createElement('button'); b.textContent = p.name; b.onclick = () => { if (mode !== 'explore') { mode = 'explore'; setMode('explore') } pinned = false; $('pin').hidden = true; flyTo(i) }; nav.append(b) })
-  const modesUI = () => { [...$('modes').children].forEach((b, i) => b.setAttribute('aria-pressed', String(MODES[i][0] === 'mini' ? tilt.enabled : MODES[i][0] === mode))); $('help').hidden = false; $('help').textContent = HELP[mode] }
+  const modesUI = () => { [...$('modes').children].forEach((b, i) => { b.setAttribute('aria-pressed', String(MODES[i][0] === 'mini' ? tilt.enabled : MODES[i][0] === mode)) }); $('help').hidden = false; $('help').textContent = HELP[mode] }
   MODES.forEach(([k, n]) => { const b = document.createElement('button'); b.textContent = n; b.onclick = () => setMode(k); $('modes').append(b) }); modesUI()
   const tEl = $<HTMLInputElement>('time'), play = $('play'), playUI = () => (play.textContent = speed ? 'Pause' : 'Play the day'); tEl.value = String(minutes); tEl.oninput = () => { live = false; minutes = +tEl.value; speed = 0; playUI() }; play.onclick = () => { live = false; speed = speed ? 0 : 24; playUI() }; playUI()
   $<HTMLSelectElement>('season').prepend(new Option('Today', day, true, true))
@@ -136,7 +136,8 @@ async function main() {
     const env = Math.max(.02, sky.dir.y); fog.set('amount', () => fogAmt); fog.set('time', () => U.uTime.value); fog.set('top', () => 90 + fogAmt * 170); fog.set('sunDir', v => void v.copy(sky.dir)); const sc = sky.sun.color; fog.set('sunCol', v => void v.copy(sc).multiplyScalar(sky.sun.intensity * .045 * Math.min(1, env * 5))); fog.set('skyCol', v => void v.setRGB(.03, .036, .046).multiplyScalar(THREE.MathUtils.lerp(.12, 1.25, THREE.MathUtils.smoothstep(sky.dir.y, -.1, .45))))
     if (agl < 600 || frame % 3 === 0) renderer.shadowMap.needsUpdate = true
     renderer.info.reset(); composer.render(dt); frame++
-    if ((streetT -= dt) < 0) { streetT = .4; const s = agl < 700 ? life.nearestStreet(ctl.target.x, ctl.target.z) : ''; if (s !== last) $('where').textContent = last = s }
+    streetT -= dt
+    if (streetT < 0) { streetT = .4; const s = agl < 700 ? life.nearestStreet(ctl.target.x, ctl.target.z) : ''; if (s !== last) { last = s; $('where').textContent = s } }
     if (pinned) { const v = pinAt.clone().project(camera), e = $('pin'); e.style.transform = `translate(${(v.x + 1) / 2 * innerWidth}px, ${(1 - v.y) / 2 * innerHeight}px)`; e.style.visibility = v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.3 ? 'visible' : 'hidden' }
     if (!$('card').hidden) { const v = pickAt.clone().project(camera), c = $('card'); c.style.left = `${(v.x + 1) / 2 * innerWidth}px`; c.style.top = `${(1 - v.y) / 2 * innerHeight}px`; c.style.visibility = v.z < 1 ? 'visible' : 'hidden' }
     if (speed) tEl.value = String(minutes); const h = Math.floor(minutes / 60), m = Math.floor(minutes % 60); $('clock').textContent = `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`; dial.draw(minutes)

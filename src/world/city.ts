@@ -101,7 +101,7 @@ export class City {
     const { nx, ny } = this.m, jobs: [number, number][] = []
     for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) jobs.push([i, j])
     let done = 0
-    const queue = jobs.slice(), worker = async () => { for (let t; (t = queue.shift());) { const [i, j] = t; const [p, base] = await Promise.all([loadPacked(`t_${i}_${j}.bin`), this.aerial(`b_${i}_${j}.webp`)]); this.ground.add(i, j, p.i16('terrain')); this.packs.push({ i, j, p }); this.tiles.push({ i, j, cx: this.m.x0 + (i + .5) * 1000, cz: this.m.z0 + (j + .5) * 1000, base, state: 0, mats: [] }); progress(++done / jobs.length * .7) } }
+    const queue = jobs.slice(), worker = async () => { for (let t = queue.shift(); t; t = queue.shift()) { const [i, j] = t; const [p, base] = await Promise.all([loadPacked(`t_${i}_${j}.bin`), this.aerial(`b_${i}_${j}.webp`)]); this.ground.add(i, j, p.i16('terrain')); this.packs.push({ i, j, p }); this.tiles.push({ i, j, cx: this.m.x0 + (i + .5) * 1000, cz: this.m.z0 + (j + .5) * 1000, base, state: 0, mats: [] }); progress(++done / jobs.length * .7) } }
     await Promise.all(Array.from({ length: 8 }, worker))
     for (let k = 0; k < this.packs.length; k++) { this.build(this.tiles[k], this.packs[k].p); if (k % 4 === 3) { progress(.7 + .3 * k / this.packs.length); await new Promise(r => setTimeout(r)) } }
   }
@@ -167,8 +167,8 @@ export class City {
     const reach = height > 2600 ? 0 : 1500
     for (const t of this.tiles) {
       const d = Math.max(Math.abs(t.cx - x), Math.abs(t.cz - z)) - 500
-      if (t.state === 0 && d < reach * .55) { t.state = 1; this.aerial(`a_${t.i}_${t.j}.webp`).then(h => { t.hi = h; t.state = 2; t.mats.forEach(m => (m.map.value = h)) }, () => { t.state = 0 }) }
-      else if (t.state === 2 && d > Math.max(reach, 900) + 300) { t.mats.forEach(m => (m.map.value = t.base)); t.hi!.dispose(); t.hi = undefined; t.state = 0 }
+      if (t.state === 0 && d < reach * .55) { t.state = 1; this.aerial(`a_${t.i}_${t.j}.webp`).then(h => { t.hi = h; t.state = 2; t.mats.forEach(m => { m.map.value = h }) }, () => { t.state = 0 }) }
+      else if (t.state === 2 && d > Math.max(reach, 900) + 300) { t.mats.forEach(m => { m.map.value = t.base }); t.hi!.dispose(); t.hi = undefined; t.state = 0 }
     }
   }
 

@@ -18,7 +18,8 @@ export class PlaceNames {
   /** street: on foot or riding, where only the immediate surroundings matter */
   update(dt: number, cam: THREE.PerspectiveCamera, agl: number, street: boolean) {
     street ||= agl < 25
-    if (!this.on || !this.all.length) return; if ((this.wait -= dt) <= 0) { this.wait = .2; this.choose(cam, agl, street) }
+    if (!this.on || !this.all.length) return; this.wait -= dt
+    if (this.wait <= 0) { this.wait = .2; this.choose(cam, agl, street) }
     for (const l of this.shown) { this.project(l, cam, street); l.el!.style.transform = `translate(${l.sx.toFixed(1)}px,${l.sy.toFixed(1)}px) translate(-50%,-100%)` }
   }
   private project(l: Label, cam: THREE.PerspectiveCamera, street: boolean) {

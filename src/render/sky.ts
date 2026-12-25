@@ -35,7 +35,7 @@ export class Sky {
     getSunDirectionECEF(date, this.sd); getMoonDirectionECEF(date, this.md)
     for (const t of [this.mat, this.envMat, this.aerial]) { t.sunDirection.copy(this.sd); t.moonDirection.copy(this.md) } this.sun.sunDirection.copy(this.sd)
     if (this.stars) { const sm = this.stars.material as StarsMaterial; this.stars.visible = this.lastEl < -.04; sm.sunDirection.copy(this.sd); this.stars.setRotationFromMatrix(new THREE.Matrix4().multiplyMatrices(this.toLocal, getECIToECEFRotationMatrix(date))) }
-    this.dir.copy(this.sd).transformDirection(this.toLocal); const el = this.lastEl = this.dir.y; this.bounce.intensity = .035 * THREE.MathUtils.smoothstep(el, -.02, .35)
+    this.dir.copy(this.sd).transformDirection(this.toLocal); const el = this.dir.y; this.lastEl = el; this.bounce.intensity = .035 * THREE.MathUtils.smoothstep(el, -.02, .35)
     const night = THREE.MathUtils.smoothstep(-el, -.1, .1); U.uNight.value = night; this.exposure = THREE.MathUtils.lerp(10, 46, THREE.MathUtils.smoothstep(-el, -.06, .16)); U.uGlow.value = 10 / this.exposure * 1.15
     // shadow frustum follows the focus, snapped to texels so edges don't crawl
     const c = this.sun.shadow.camera, s = Math.max(120, span); if (Math.abs(c.right - s) / s > .06) { c.left = c.bottom = -s; c.right = c.top = s; c.near = 100; c.far = 12000; c.updateProjectionMatrix(); this.sun.shadow.normalBias = Math.max(.12, s / 1500) }

@@ -27,7 +27,7 @@ export class Trees {
   constructor(private r: THREE.WebGLRenderer, private city: City) {}
 
   async build() {
-    const sp = species(), maps: THREE.Texture[] = []; sp.forEach(t => t.traverse(o => { const m = (o as THREE.Mesh).material as THREE.MeshPhongMaterial | undefined; if (m?.map) maps.push(m.map) }))
+    const sp = species(), maps: THREE.Texture[] = []; for (const t of sp) t.traverse(o => { const m = (o as THREE.Mesh).material as THREE.MeshPhongMaterial | undefined; if (m?.map) maps.push(m.map) })
     for (let k = 0; k < 200 && maps.some(t => !(t.image as HTMLImageElement)?.width); k++) await new Promise(r => setTimeout(r, 25))   // ez-tree loads its embedded textures async
     const geos = sp.map(t => {
       const g: THREE.BufferGeometry[] = [], mats: THREE.MeshStandardMaterial[] = []; t.updateMatrixWorld(true)
