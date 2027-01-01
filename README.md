@@ -2,7 +2,7 @@
 
 A living 3D model of Berkeley, California (8 × 6 km, Bay to ridgeline) in Three.js.
 
-You need [Bun](https://bun.com) and Node 22.19 or newer.
+You need [Bun](https://bun.com) and Node 26 or newer.
 
 ```sh
 bun install
